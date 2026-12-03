@@ -1,0 +1,13 @@
+{
+  "name": "morph3d-studio-server",
+  "version": "2.1.0",
+  "description": "Morph3D Studio v2.1 Final — Browser Image-to-3D Studio with Zero-SSRF Job Queue",
+  "main": "server.js",
+  "engines": { "node": ">=18.0.0" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1"
+  }
+}

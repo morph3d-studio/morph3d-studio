@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: morph3d-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: HF_TOKEN
+        sync: false
+      - key: MESHY_API_KEY
+        sync: false
+      - key: TRIPO_API_KEY
+        sync: false
+      - key: FAL_KEY
+        sync: false
