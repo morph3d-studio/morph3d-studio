@@ -60,7 +60,7 @@ function rateLimit(req, res, next) {
 // Async Job Store (stores remoteGlbUrl server-side for Zero-SSRF streaming)
 const jobs = new Map();
 const JOB_TTL_MS = 30 * 60 * 1000;
-const MAX_GLB_BYTES = 30 * 1024 * 1024;
+const MAX_GLB_BYTES = 65 * 1024 * 1024;
 
 setInterval(() => {
   const now = Date.now();
@@ -201,9 +201,10 @@ function extractGlbUrl(base, dataArr) {
 // ==================================================
 // PROVIDER 1: FREE Microsoft TRELLIS.2 (+ Auto Backup to trellis-community/TRELLIS)
 // ==================================================
-async function runTrellis2(imageDataUri, onProgress) {
+async function runTrellis2(imageDataUri, opts, onProgress) {
   const base = 'https://microsoft-trellis-2.hf.space';
-  const authHeaders = process.env.HF_TOKEN ? { Authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+  const hfToken = (opts && opts.apiKey) || process.env.HF_TOKEN || '';
+  const authHeaders = hfToken ? { Authorization: `Bearer ${hfToken}` } : {};
   const sessionHash = crypto.randomBytes(6).toString('hex');
 
   onProgress(14, 'Starting Free TRELLIS.2 session...');
@@ -235,10 +236,10 @@ async function runTrellis2(imageDataUri, onProgress) {
     ids.generate_glb,
     [
       inputFileData,
-      0, '1024', 7.5, 0.7, 12, 5.0,
+      0, opts.resolution, 7.5, 0.7, 12, 5.0,
       7.5, 0.5, 12, 3.0,
       1.0, 0.0, 12, 3.0,
-      300000, 2048,
+      opts.polycount, opts.textureSize,
     ],
     sessionHash,
     authHeaders,
@@ -250,9 +251,10 @@ async function runTrellis2(imageDataUri, onProgress) {
   return glbUrl;
 }
 
-async function runTrellisCommunityBackup(imageDataUri, onProgress) {
+async function runTrellisCommunityBackup(imageDataUri, opts, onProgress) {
   const base = 'https://trellis-community-trellis.hf.space';
-  const authHeaders = process.env.HF_TOKEN ? { Authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+  const hfToken = (opts && opts.apiKey) || process.env.HF_TOKEN || '';
+  const authHeaders = hfToken ? { Authorization: `Bearer ${hfToken}` } : {};
   const sessionHash = crypto.randomBytes(6).toString('hex');
 
   onProgress(20, 'Switching to backup Free TRELLIS GPU...');
@@ -267,7 +269,7 @@ async function runTrellisCommunityBackup(imageDataUri, onProgress) {
   const outData = await runGradioQueueStep(
     base,
     ids.generate_and_extract_glb,
-    [fileData, [], null, 0, 7.5, 12, 3.0, 12, 'stochastic', 0.95, 1024],
+    [fileData, [], null, 0, 7.5, 12, 3.0, 12, 'stochastic', opts.polycount >= 400000 ? 0.85 : (opts.polycount <= 150000 ? 0.96 : 0.92), Math.min(2048, opts.textureSize)],
     sessionHash,
     authHeaders,
     onProgress
@@ -278,13 +280,15 @@ async function runTrellisCommunityBackup(imageDataUri, onProgress) {
   return glbUrl;
 }
 
-async function runFreeTrellis(imageDataUri, onProgress) {
+async function runFreeTrellis(imageDataUri, opts, onProgress) {
   try {
-    return await runTrellis2(imageDataUri, onProgress);
+    const glbUrl = await runTrellis2(imageDataUri, opts, onProgress);
+    return { glbUrl, engineUsed: `TRELLIS.2 (${Math.round(opts.polycount / 1000)}K · ${opts.textureSize}px)` };
   } catch (primaryErr) {
     console.warn('[TRELLIS.2 primary failed, trying backup]:', primaryErr.message);
     try {
-      return await runTrellisCommunityBackup(imageDataUri, onProgress);
+      const glbUrl = await runTrellisCommunityBackup(imageDataUri, opts, onProgress);
+      return { glbUrl, engineUsed: 'TRELLIS v1 Backup (Add HF_TOKEN for TRELLIS.2 HQ)' };
     } catch (backupErr) {
       throw new Error(
         `Free GPU busy (${primaryErr.message}). Tip: Add a free HF_TOKEN in Render Environment for priority ZeroGPU access.`
@@ -296,8 +300,8 @@ async function runFreeTrellis(imageDataUri, onProgress) {
 // ==================================================
 // PAID PROVIDERS (Meshy v2 / Tripo3D v3 / fal.ai)
 // ==================================================
-async function runMeshy(imageDataUri, enablePbr, onProgress) {
-  const key = process.env.MESHY_API_KEY;
+async function runMeshy(imageDataUri, enablePbr, userKey, onProgress) {
+  const key = userKey || process.env.MESHY_API_KEY;
   if (!key) throw new Error('MESHY_API_KEY is not set on the server (.env).');
 
   onProgress(15, 'Creating Meshy v2 3D task...');
@@ -331,8 +335,8 @@ async function runMeshy(imageDataUri, enablePbr, onProgress) {
   throw new Error('Meshy task timed out.');
 }
 
-async function runTripo(imageDataUri, enablePbr, onProgress) {
-  const key = process.env.TRIPO_API_KEY;
+async function runTripo(imageDataUri, enablePbr, userKey, onProgress) {
+  const key = userKey || process.env.TRIPO_API_KEY;
   if (!key) throw new Error('TRIPO_API_KEY is not set on the server (.env).');
 
   onProgress(15, 'Creating Tripo3D v3 task...');
@@ -365,8 +369,8 @@ async function runTripo(imageDataUri, enablePbr, onProgress) {
   throw new Error('Tripo3D task timed out.');
 }
 
-async function runFal(imageDataUri, enablePbr, onProgress) {
-  const key = process.env.FAL_KEY;
+async function runFal(imageDataUri, enablePbr, userKey, onProgress) {
+  const key = userKey || process.env.FAL_KEY;
   if (!key) throw new Error('FAL_KEY is not set on the server (.env).');
 
   onProgress(15, 'Submitting to fal.ai Hunyuan3D v3...');
@@ -402,7 +406,7 @@ async function runFal(imageDataUri, enablePbr, onProgress) {
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    version: '2.3.0',
+    version: '2.5.0',
     providers: {
       free_trellis: true,
       hf_token_configured: Boolean(process.env.HF_TOKEN),
@@ -414,7 +418,20 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.post('/api/3d/start', rateLimit, (req, res) => {
-  const { provider = 'free_trellis', image_data_uri: imageDataUri, enable_pbr: enablePbr = true } = req.body || {};
+  const {
+    provider = 'free_trellis',
+    image_data_uri: imageDataUri,
+    enable_pbr: enablePbr = true,
+    polycount = 300000,
+    resolution = '1024',
+    texture_size: textureSize = 2048,
+    api_key: userApiKey = '',
+  } = req.body || {};
+  const cleanUserKey = typeof userApiKey === 'string' ? userApiKey.trim().slice(0, 256) : '';
+  const clampedPoly = Math.max(100000, Math.min(500000, Math.round(Number(polycount || 300000) / 10000) * 10000));
+  const validRes = ['512', '1024', '1536'].includes(String(resolution)) ? String(resolution) : '1024';
+  const validTex = [1024, 2048, 4096].includes(Number(textureSize)) ? Number(textureSize) : 2048;
+  const opts = { polycount: clampedPoly, resolution: validRes, textureSize: validTex, apiKey: cleanUserKey };
   if (!imageDataUri) return res.status(400).json({ error: 'Missing image_data_uri in request body.' });
   if (!['free_trellis', 'meshy', 'tripo', 'fal'].includes(provider)) {
     return res.status(400).json({ error: `Unsupported provider: ${provider}` });
@@ -437,15 +454,21 @@ app.post('/api/3d/start', rateLimit, (req, res) => {
     const onProgress = (progress, message) => updateJob(jobId, { status: 'processing', progress, message });
     try {
       let remoteGlbUrl;
-      if (provider === 'free_trellis') remoteGlbUrl = await runFreeTrellis(imageDataUri, onProgress);
-      else if (provider === 'meshy') remoteGlbUrl = await runMeshy(imageDataUri, enablePbr, onProgress);
-      else if (provider === 'tripo') remoteGlbUrl = await runTripo(imageDataUri, enablePbr, onProgress);
-      else if (provider === 'fal') remoteGlbUrl = await runFal(imageDataUri, enablePbr, onProgress);
+      let engineUsed = provider.toUpperCase();
+      if (provider === 'free_trellis') {
+        const resObj = await runFreeTrellis(imageDataUri, opts, onProgress);
+        remoteGlbUrl = resObj.glbUrl;
+        engineUsed = resObj.engineUsed;
+      }
+      else if (provider === 'meshy') remoteGlbUrl = await runMeshy(imageDataUri, enablePbr, cleanUserKey, onProgress);
+      else if (provider === 'tripo') remoteGlbUrl = await runTripo(imageDataUri, enablePbr, cleanUserKey, onProgress);
+      else if (provider === 'fal') remoteGlbUrl = await runFal(imageDataUri, enablePbr, cleanUserKey, onProgress);
 
       updateJob(jobId, {
         status: 'done',
         progress: 100,
         message: '3D model ready!',
+        engineUsed,
         remoteGlbUrl,
         glb_url: `/api/3d/model/${encodeURIComponent(jobId)}`,
       });
@@ -467,6 +490,7 @@ app.get('/api/3d/status/:jobId', (req, res) => {
     progress: job.progress,
     message: job.message,
     glb_url: job.glb_url,
+    engine_used: job.engineUsed || null,
     error: job.error,
   });
 });
@@ -488,25 +512,52 @@ app.get('/api/3d/model/:jobId', async (req, res) => {
     }
     const contentLen = Number(upstream.headers.get('content-length') || 0);
     if (contentLen > MAX_GLB_BYTES) {
-      return res.status(413).json({ error: 'GLB file exceeds 30MB server limit.' });
+      return res.status(413).json({ error: 'GLB file exceeds 65MB server limit.' });
     }
 
-    const buf = Buffer.from(await upstream.arrayBuffer());
-    if (buf.length > MAX_GLB_BYTES) {
-      return res.status(413).json({ error: 'GLB file exceeds 30MB server limit.' });
-    }
-    if (buf.length < 12 || buf.readUInt32LE(0) !== 0x46546c67) {
-      return res.status(415).json({ error: 'Upstream file is not a valid binary GLB.' });
-    }
+    // Low-RAM chunked streaming: verify first 12 bytes ('glTF') then stream directly
+    const reader = upstream.body.getReader();
+    let headerBuf = Buffer.alloc(0);
+    let headersSent = false;
+    let totalBytes = 0;
 
-    res.setHeader('Content-Type', 'model/gltf-binary');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(buf);
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_GLB_BYTES) {
+        try { reader.cancel(); } catch (_) {}
+        if (!headersSent) return res.status(413).json({ error: 'GLB file exceeds 65MB server limit.' });
+        return res.end();
+      }
+      if (!headersSent) {
+        headerBuf = Buffer.concat([headerBuf, chunk]);
+        if (headerBuf.length >= 12) {
+          if (headerBuf.readUInt32LE(0) !== 0x46546c67) {
+            try { reader.cancel(); } catch (_) {}
+            return res.status(415).json({ error: 'Upstream file is not a valid binary GLB.' });
+          }
+          res.setHeader('Content-Type', 'model/gltf-binary');
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+          if (contentLen > 0) res.setHeader('Content-Length', String(contentLen));
+          headersSent = true;
+          res.write(headerBuf);
+          headerBuf = null;
+        }
+      } else {
+        res.write(chunk);
+      }
+    }
+    if (!headersSent) {
+      return res.status(415).json({ error: 'Upstream file is empty or not a valid GLB.' });
+    }
+    res.end();
   } catch (err) {
     res.status(500).json({ error: 'Failed to stream GLB model.' });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`Morph3D Studio v2.3 running on http://localhost:${PORT}`);
+  console.log(`Morph3D Studio v2.5 running on http://localhost:${PORT}`);
 });

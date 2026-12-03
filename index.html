@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Morph3D Studio — Image to 3D Model Converter</title>
+  <title>Morph3D Studio v2.5 — Free 360° AI Image-to-3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -23,11 +23,6 @@
               900: '#0f131b',
               800: '#161c28',
               700: '#1f2738',
-            },
-            accent: {
-              500: '#6366f1',
-              400: '#818cf8',
-              600: '#4f46e5',
             }
           }
         }
@@ -53,24 +48,16 @@
       background-size: 16px 16px;
       background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
-    input[type="range"] {
-      accent-color: #6366f1;
-    }
+    input[type="range"] { accent-color: #6366f1; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f131b; }
     ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #4a5568; }
-    #viewport-canvas {
-      touch-action: none;
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    #viewport-canvas { touch-action: none; display: block; width: 100%; height: 100%; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-surface-950 text-slate-100">
 
-  <!-- Top Header -->
+  <!-- Header -->
   <header class="border-b border-slate-800/80 bg-surface-900/90 backdrop-blur sticky top-0 z-30">
     <div class="max-w-[1600px] mx-auto px-4 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -79,14 +66,14 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Morph3D Studio</h1>
-          <p class="text-[11px] text-slate-400 hidden sm:block">v2.1 — Browser Image-to-3D Studio (Free AI 360° + Turntable Video)</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">v2.5 — High-Poly / Low-Poly 360° AI 3D Generator</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <span id="mode-badge" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          Instant 3D Preview
+        <span id="mode-badge" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+          TRELLIS.2 360° AI
         </span>
         <button id="btn-api-modal" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 transition">
           <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-400"></i>
@@ -99,142 +86,112 @@
   <!-- Main Workspace -->
   <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-    <!-- Left Control Panel -->
+    <!-- Left Panel -->
     <section class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3">
 
-      <!-- 1. Image Upload Card -->
+      <!-- 1. Image Upload -->
       <div class="bg-surface-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
             <i data-lucide="image-plus" class="w-3.5 h-3.5 text-indigo-400"></i>
             1. Upload Image
           </h2>
-          <button id="btn-load-sample" type="button" class="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 transition">
-            Try Sample
-          </button>
+          <span id="img-dims" class="text-[10px] text-slate-400">No image</span>
         </div>
 
         <label id="dropzone" for="file-input" class="relative group cursor-pointer border-2 border-dashed border-slate-700 hover:border-indigo-500/70 rounded-xl p-4 flex flex-col items-center justify-center text-center transition bg-surface-800/50">
           <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
-          <div class="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+          <div class="w-9 h-9 rounded-full bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-1.5 group-hover:scale-105 transition">
             <i data-lucide="upload-cloud" class="w-5 h-5"></i>
           </div>
-          <p class="text-xs font-medium text-slate-200">Click or drop an image here</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">PNG, JPG, WebP — clear single subject works best</p>
+          <p class="text-xs font-medium text-slate-200">Click or drop an image</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Full-res image sent directly to AI background remover</p>
         </label>
 
-        <!-- Preview & Background Removal -->
-        <div id="preview-wrapper" class="flex flex-col gap-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-300">Auto Background Removal</span>
-            <button id="toggle-bg-remove" type="button" role="switch" aria-checked="true" class="relative inline-flex h-5 w-9 items-center rounded-full bg-indigo-600 transition">
-              <span id="toggle-bg-knob" class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition translate-x-4"></span>
-            </button>
-          </div>
-
-          <div class="relative rounded-lg overflow-hidden border border-slate-700/80 checkerboard aspect-[4/3] flex items-center justify-center">
-            <canvas id="preview-canvas" class="max-w-full max-h-full object-contain"></canvas>
-            <div class="absolute top-2 left-2 flex gap-1">
-              <button id="btn-view-cutout" type="button" class="text-[10px] font-medium px-2 py-0.5 rounded bg-indigo-600 text-white">Cutout</button>
-              <button id="btn-view-original" type="button" class="text-[10px] font-medium px-2 py-0.5 rounded bg-surface-900/80 text-slate-300 hover:text-white">Original</button>
-            </div>
-            <span id="cutout-status" class="absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded bg-black/70 text-emerald-300">BG Removed</span>
-          </div>
-
-          <div id="bg-controls" class="grid grid-cols-2 gap-2.5 pt-1">
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-                <span>Tolerance</span>
-                <span id="val-tolerance">38</span>
-              </div>
-              <input id="slider-tolerance" type="range" min="10" max="110" value="38" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-                <span>Edge Softness</span>
-                <span id="val-feather">12</span>
-              </div>
-              <input id="slider-feather" type="range" min="0" max="40" value="12" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
-            </div>
-          </div>
+        <div id="preview-box" class="hidden relative rounded-lg overflow-hidden border border-slate-700/80 checkerboard aspect-[4/3] flex items-center justify-center">
+          <img id="preview-img" alt="Uploaded subject preview" class="max-w-full max-h-full object-contain" />
+          <span class="absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded bg-black/75 text-emerald-300">AI Auto-Cutout Ready</span>
         </div>
       </div>
 
-      <!-- 2. Generation Engine Card -->
+      <!-- 2. Quality & Polycount Controls -->
       <div class="bg-surface-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-          <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
-          2. 3D Engine &amp; Generate
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-cyan-400"></i>
+          2. Polycount &amp; AI Quality
         </h2>
 
-        <div class="grid grid-cols-2 gap-1.5 p-1 bg-surface-800 rounded-lg">
-          <button id="btn-engine-preview" type="button" class="text-xs font-medium py-1.5 rounded-md bg-indigo-600 text-white transition">
-            Instant Preview
-          </button>
-          <button id="btn-engine-cloud" type="button" class="text-xs font-medium py-1.5 rounded-md text-slate-400 hover:text-white transition">
-            Free AI (360°)
-          </button>
+        <!-- Low / Medium / High Poly Presets -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 bg-surface-800 rounded-lg">
+          <button data-preset="low" type="button" class="preset-btn text-xs font-medium py-1.5 rounded-md text-slate-400 hover:text-white transition">Low Poly</button>
+          <button data-preset="medium" type="button" class="preset-btn text-xs font-medium py-1.5 rounded-md bg-indigo-600 text-white transition">Balanced</button>
+          <button data-preset="high" type="button" class="preset-btn text-xs font-medium py-1.5 rounded-md text-slate-400 hover:text-white transition">High Poly</button>
         </div>
 
-        <!-- Instant Preview Options -->
-        <div id="panel-preview-opts" class="flex flex-col gap-2.5">
-          <div>
-            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-              <span>3D Relief Depth</span>
-              <span id="val-depth">0.55</span>
-            </div>
-            <input id="slider-depth" type="range" min="0.1" max="1.4" step="0.05" value="0.55" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+        <!-- Target Faces Slider (Exact TRELLIS.2 limits: 100K to 500K) -->
+        <div>
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Target Polycount (Faces)</span>
+            <span id="val-poly" class="text-indigo-300 font-semibold">300,000</span>
           </div>
-          <div>
-            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-              <span>Mesh Resolution</span>
-              <span id="val-res">72 × 72</span>
-            </div>
-            <input id="slider-res" type="range" min="32" max="128" step="8" value="72" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+          <input id="slider-poly" type="range" min="100000" max="500000" step="10000" value="300000" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+            <span>100K (Fast)</span>
+            <span>300K</span>
+            <span>500K (Ultra)</span>
           </div>
-          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-            <span>Double-sided Volumetric Shell</span>
-            <input id="chk-doublesided" type="checkbox" checked class="rounded border-slate-600 bg-surface-800 text-indigo-500" />
-          </label>
-          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-            <span>Invert Relief Depth</span>
-            <input id="chk-invert-depth" type="checkbox" class="rounded border-slate-600 bg-surface-800 text-indigo-500" />
-          </label>
-          <p class="text-[11px] text-slate-400 leading-relaxed bg-surface-800/70 rounded-lg p-2 border border-slate-700/60">
-            Instant Preview builds a local 3D relief mesh immediately so you can test viewer, lighting, and exports without an API key. Switch to <strong class="text-slate-200">Free AI (360°)</strong> for full AI-reconstructed 3D models.
-          </p>
         </div>
 
-        <!-- Cloud AI Options -->
-        <div id="panel-cloud-opts" class="hidden flex-col gap-2.5">
+        <!-- Resolution & Texture Size -->
+        <div class="grid grid-cols-2 gap-2">
           <div>
-            <label for="select-provider" class="block text-[11px] text-slate-400 mb-1">Cloud Provider</label>
-            <select id="select-provider" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
-              <option value="free_trellis">Free AI 360° — Microsoft TRELLIS.2 (No Key Needed)</option>
-              <option value="meshy">Meshy API v2 (Paid API Key)</option>
-              <option value="tripo">Tripo3D API v3 (H-Series)</option>
-              <option value="fal">fal.ai (Hunyuan3D v3)</option>
+            <label for="select-resolution" class="block text-[11px] text-slate-400 mb-1">Mesh Resolution</label>
+            <select id="select-resolution" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100 focus:outline-none focus:border-indigo-500">
+              <option value="512">512 (Fast)</option>
+              <option value="1024" selected>1024 (HQ)</option>
+              <option value="1536">1536 (Ultra)</option>
             </select>
           </div>
-          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-            <span>Generate PBR Textures</span>
-            <input id="chk-pbr" type="checkbox" checked class="rounded border-slate-600 bg-surface-800 text-indigo-500" />
-          </label>
-          <div id="cloud-key-status" class="text-[11px] px-2.5 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-center justify-between gap-2">
-            <span>API key not configured</span>
-            <button id="btn-open-api-inline" type="button" class="underline font-medium text-amber-300 hover:text-amber-100 shrink-0">Configure</button>
+          <div>
+            <label for="select-texsize" class="block text-[11px] text-slate-400 mb-1">Texture Size</label>
+            <select id="select-texsize" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100 focus:outline-none focus:border-indigo-500">
+              <option value="1024">1024 (1K)</option>
+              <option value="2048" selected>2048 (2K)</option>
+              <option value="4096">4096 (4K)</option>
+            </select>
           </div>
+        </div>
+
+        <!-- Provider Selector -->
+        <div>
+          <label for="select-provider" class="block text-[11px] text-slate-400 mb-1">3D AI Provider</label>
+          <select id="select-provider" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+            <option value="free_trellis">Free AI 360° — Microsoft TRELLIS.2</option>
+            <option value="meshy">Meshy API v2 (Paid Key)</option>
+            <option value="tripo">Tripo3D API v3 (Paid Key)</option>
+            <option value="fal">fal.ai Hunyuan3D v3 (Paid Key)</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+          <span>Generate PBR Materials</span>
+          <input id="chk-pbr" type="checkbox" checked class="rounded border-slate-600 bg-surface-800 text-indigo-500" />
+        </label>
+
+        <div id="cloud-key-status" class="text-[11px] px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 flex items-center justify-between gap-2">
+          <span>Free AI 360° Ready</span>
+          <button id="btn-open-api-inline" type="button" class="underline font-medium text-emerald-300 hover:text-emerald-100 shrink-0">Settings</button>
         </div>
 
         <!-- Generate Button & Progress -->
         <button id="btn-generate" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
           <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span id="btn-generate-text">Generate 3D Model</span>
+          <span id="btn-generate-text">Generate 360° 3D Model</span>
         </button>
 
         <div id="progress-box" class="hidden flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300">
-            <span id="progress-label" class="truncate">Generating mesh...</span>
+            <span id="progress-label" class="truncate">Starting...</span>
             <div class="flex items-center gap-2 shrink-0">
               <span id="progress-pct">0%</span>
               <button id="btn-cancel-gen" type="button" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition">Cancel</button>
@@ -255,7 +212,7 @@
         <div class="grid grid-cols-3 gap-2">
           <button id="btn-export-glb" type="button" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg bg-surface-800 hover:bg-indigo-600/20 border border-slate-700 hover:border-indigo-500/60 transition">
             <span class="text-xs font-bold text-indigo-300">.GLB</span>
-            <span class="text-[10px] text-slate-400">Web / AR</span>
+            <span class="text-[10px] text-slate-400">Original PBR</span>
           </button>
           <button id="btn-export-obj" type="button" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg bg-surface-800 hover:bg-cyan-600/20 border border-slate-700 hover:border-cyan-500/60 transition">
             <span class="text-xs font-bold text-cyan-300">.OBJ</span>
@@ -273,65 +230,70 @@
       </div>
     </section>
 
-    <!-- Right Interactive 3D Viewport -->
+    <!-- Right 3D Studio PBR Viewport -->
     <section class="lg:col-span-8 xl:col-span-9 bg-surface-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden min-h-[460px] lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-5.5rem)]">
 
-      <!-- Viewport Toolbar -->
+      <!-- Toolbar -->
       <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-surface-900/95">
-        <!-- Render Modes -->
         <div class="flex items-center gap-1 bg-surface-800 p-1 rounded-lg">
-          <button data-render="textured" class="render-btn text-xs font-medium px-2.5 py-1 rounded-md bg-indigo-600 text-white transition">Textured</button>
+          <button data-render="textured" class="render-btn text-xs font-medium px-2.5 py-1 rounded-md bg-indigo-600 text-white transition">Textured PBR</button>
           <button data-render="wire-overlay" class="render-btn text-xs font-medium px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition">Wire + Solid</button>
           <button data-render="wireframe" class="render-btn text-xs font-medium px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition">Wireframe</button>
           <button data-render="clay" class="render-btn text-xs font-medium px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition">Clay</button>
         </div>
 
-        <!-- Lighting & Camera Tools -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <select id="select-lighting" aria-label="Lighting Preset" class="text-xs bg-surface-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500">
-            <option value="studio">Studio Lighting</option>
+            <option value="studio">Studio HDRI</option>
             <option value="daylight">Daylight</option>
             <option value="dramatic">Dramatic Rim</option>
             <option value="neon">Cyber Neon</option>
           </select>
 
-          <button id="btn-autorotate" type="button" title="Toggle Auto-Rotate" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 transition">
+          <button id="btn-autorotate" type="button" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 transition">
             <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Spin</span>
           </button>
 
-          <button id="btn-grid" type="button" title="Toggle Floor Grid" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 transition">
+          <button id="btn-grid" type="button" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 transition">
             <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Grid</span>
           </button>
 
-          <button id="btn-reset-cam" type="button" title="Reset Camera" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-300 transition">
+          <button id="btn-reset-cam" type="button" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-300 transition">
             <i data-lucide="focus" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Reset</span>
           </button>
         </div>
       </div>
 
-      <!-- 3D Canvas Container -->
-      <div id="viewport-container" class="relative flex-1 bg-gradient-to-b from-[#0d111a] to-[#080a0f] min-h-[380px]">
+      <!-- Canvas -->
+      <div id="viewport-container" class="relative flex-1 bg-gradient-to-b from-[#111722] to-[#080a0f] min-h-[380px]">
         <canvas id="viewport-canvas"></canvas>
 
-        <!-- Mesh Stats Overlay -->
-        <div class="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
-          <div class="px-2.5 py-1 rounded-lg bg-surface-950/80 backdrop-blur border border-slate-800 text-[11px] text-slate-300 flex items-center gap-3">
-            <span>Tris: <strong id="stat-tris" class="text-white">0</strong></span>
-            <span>Verts: <strong id="stat-verts" class="text-white">0</strong></span>
-            <span class="hidden sm:inline">Source: <strong id="stat-source" class="text-indigo-300">Sample</strong></span>
+        <!-- Empty State Overlay -->
+        <div id="empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-6 text-center">
+          <div class="px-4 py-2.5 rounded-xl bg-surface-950/75 backdrop-blur border border-slate-800/90 max-w-xs">
+            <p class="text-xs font-semibold text-slate-200">Studio PBR Viewport Ready</p>
+            <p class="text-[11px] text-slate-400 mt-1">Upload an image on the left, pick Low / Balanced / High Poly, and click Generate 360° 3D Model.</p>
           </div>
         </div>
 
-        <!-- Light Rotation Mini Control -->
-        <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-surface-950/80 backdrop-blur border border-slate-800 flex items-center gap-2">
+        <!-- Mesh Stats HUD -->
+        <div class="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+          <div class="px-2.5 py-1 rounded-lg bg-surface-950/85 backdrop-blur border border-slate-800 text-[11px] text-slate-300 flex items-center gap-3">
+            <span>Tris: <strong id="stat-tris" class="text-white">0</strong></span>
+            <span>Verts: <strong id="stat-verts" class="text-white">0</strong></span>
+            <span>Engine: <strong id="stat-source" class="text-cyan-300">Ready</strong></span>
+          </div>
+        </div>
+
+        <!-- Light Rotation Control -->
+        <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-surface-950/85 backdrop-blur border border-slate-800 flex items-center gap-2">
           <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
           <input id="slider-light-angle" type="range" min="0" max="360" value="45" class="w-20 sm:w-24 h-1 bg-slate-700 rounded-lg cursor-pointer" title="Rotate Key Light" />
         </div>
 
-        <!-- Controls Hint -->
         <div class="absolute top-3 left-3 text-[11px] text-slate-400 bg-surface-950/60 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-800/70 pointer-events-none">
           Drag to orbit · Scroll / pinch to zoom · Right-drag to pan
         </div>
@@ -339,13 +301,13 @@
     </section>
   </main>
 
-  <!-- API Setup Modal -->
+  <!-- API Modal -->
   <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold text-white flex items-center gap-2">
           <i data-lucide="key-round" class="w-4 h-4 text-indigo-400"></i>
-          Cloud AI 3D API Setup
+          AI Provider &amp; Server Settings
         </h3>
         <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-white p-1">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -353,84 +315,71 @@
       </div>
 
       <p class="text-xs text-slate-400 leading-relaxed">
-        Add your API key from <strong class="text-slate-200">Meshy</strong>, <strong class="text-slate-200">Tripo3D</strong>, or <strong class="text-slate-200">fal.ai</strong> to generate full 360° AI 3D models. For live production websites, route requests through a backend proxy (Step 2) so your key stays private.
+        <strong class="text-slate-200">Free TRELLIS.2</strong> works without any paid key. For best quality without falling back to TRELLIS v1, add a free <code class="text-indigo-300">HF_TOKEN</code> in Render Environment.
       </p>
 
       <div class="flex flex-col gap-3">
         <div>
           <label for="input-api-provider" class="block text-xs font-medium text-slate-300 mb-1">Provider</label>
           <select id="input-api-provider" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100">
-            <option value="free_trellis">Free AI 360° — Microsoft TRELLIS.2 (Optional free HF Token)</option>
-            <option value="meshy">Meshy API v2 (https://api.meshy.ai/openapi/v2)</option>
-            <option value="tripo">Tripo3D API v3 (https://openapi.tripo3d.ai/v3)</option>
-            <option value="fal">fal.ai Queue (https://queue.fal.run)</option>
+            <option value="free_trellis">Free AI 360° — Microsoft TRELLIS.2</option>
+            <option value="meshy">Meshy API v2</option>
+            <option value="tripo">Tripo3D API v3</option>
+            <option value="fal">fal.ai Hunyuan3D v3</option>
           </select>
         </div>
 
         <div>
-          <label for="input-api-key" class="block text-xs font-medium text-slate-300 mb-1">API Key</label>
-          <input id="input-api-key" type="password" placeholder="msy_... / tsk_... / key_..." class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500" />
+          <label for="input-api-key" class="block text-xs font-medium text-slate-300 mb-1">API Key / Optional HF Token</label>
+          <input id="input-api-key" type="password" placeholder="hf_... / msy_... / tsk_..." class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label for="input-proxy-url" class="block text-xs font-medium text-slate-300 mb-1">Backend Proxy URL (Optional, HTTPS)</label>
-          <input id="input-proxy-url" type="url" placeholder="https://your-backend.onrender.com/api/3d" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500" />
-          <p class="text-[10px] text-slate-500 mt-1">Leave blank to call the provider HTTPS endpoint directly.</p>
+          <label for="input-proxy-url" class="block text-xs font-medium text-slate-300 mb-1">Backend Proxy URL</label>
+          <input id="input-proxy-url" type="text" placeholder="/api/3d or https://your-app.onrender.com/api/3d" class="w-full text-xs bg-surface-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500" />
         </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="btn-clear-api" type="button" class="text-xs px-3 py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-slate-300 transition">Clear</button>
-        <button id="btn-save-api" type="button" class="text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">Save Settings</button>
+        <button id="btn-clear-api" type="button" class="text-xs px-3 py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-slate-300 transition">Reset</button>
+        <button id="btn-save-api" type="button" class="text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-slate-100 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
-    <span id="toast-dot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
-    <span id="toast-msg">Ready</span>
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-xs font-medium text-slate-100 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 max-w-[90vw]">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+    <span id="toast-msg" class="truncate">Ready</span>
   </div>
 
   <script>
     (function () {
       'use strict';
 
-      // ==========================================
-      // 1. APP STATE
-      // ==========================================
       const state = {
-        engine: 'preview', // 'preview' | 'cloud'
-        provider: 'free_trellis', // 'free_trellis' | 'meshy' | 'tripo' | 'fal'
+        provider: 'free_trellis',
         apiKey: '',
         proxyUrl: '',
-        bgRemove: true,
-        tolerance: 38,
-        feather: 12,
-        previewView: 'cutout', // 'cutout' | 'original'
-        depth: 0.55,
-        resolution: 72,
-        doubleSided: true,
-        invertDepth: false,
-        activeRemoteGlbUrl: null,
+        polycount: 300000,
+        resolution: '1024',
+        textureSize: 2048,
         pbr: true,
-        renderMode: 'textured', // 'textured' | 'wire-overlay' | 'wireframe' | 'clay'
+        renderMode: 'textured',
         lighting: 'studio',
         autoRotate: true,
         showGrid: true,
         lightAngle: 45,
-        sourceName: 'Sample Shield',
-        originalCanvas: document.createElement('canvas'),
-        cutoutCanvas: document.createElement('canvas'),
+        sourceName: 'Ready',
+        uploadedDataUri: null,
         activeModelGroup: null,
-        activeTexture: null,
+        activeRemoteGlbUrl: null,
         isGenerating: false,
         abortController: null,
         serverProviders: null,
         isRecording: false,
       };
 
-      // Load saved API settings safely
       try {
         const saved = JSON.parse(localStorage.getItem('morph3d_api_cfg') || '{}');
         if (saved.provider) state.provider = saved.provider;
@@ -441,21 +390,15 @@
         }
       } catch (e) {}
 
-      // ==========================================
-      // 2. DOM REFERENCES
-      // ==========================================
       const $ = (id) => document.getElementById(id);
-      const previewCanvas = $('preview-canvas');
-      const previewCtx = previewCanvas.getContext('2d');
       const viewportContainer = $('viewport-container');
       const viewportCanvas = $('viewport-canvas');
 
       let toastTimer = null;
       function showToast(msg, type = 'info') {
         const toast = $('toast');
-        const dot = $('toast-dot');
         $('toast-msg').textContent = msg;
-        dot.className = 'w-2 h-2 rounded-full ' + (
+        $('toast-dot').className = 'w-2 h-2 rounded-full shrink-0 ' + (
           type === 'error' ? 'bg-rose-400' :
           type === 'success' ? 'bg-emerald-400' :
           type === 'warn' ? 'bg-amber-400' : 'bg-indigo-400'
@@ -466,222 +409,14 @@
         toastTimer = setTimeout(() => {
           toast.classList.remove('opacity-100');
           toast.classList.add('opacity-0', 'pointer-events-none');
-        }, 3200);
+        }, 3800);
       }
 
       // ==========================================
-      // 3. SAMPLE IMAGE GENERATOR (Zero External Assets)
-      // ==========================================
-      function createSampleImage() {
-        const size = 512;
-        const c = state.originalCanvas;
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext('2d');
-
-        // Clean light studio background (so BG removal visibly works!)
-        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
-        bgGrad.addColorStop(0, '#eef2f7');
-        bgGrad.addColorStop(1, '#dde5ef');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, size, size);
-
-        // Draw a stylized 3D-friendly Sci-Fi Emblem / Helmet Crest
-        ctx.save();
-        ctx.translate(size / 2, size / 2);
-
-        // Outer metallic shield silhouette
-        ctx.beginPath();
-        ctx.moveTo(0, -185);
-        ctx.bezierCurveTo(130, -170, 165, -90, 155, 20);
-        ctx.bezierCurveTo(145, 115, 70, 170, 0, 195);
-        ctx.bezierCurveTo(-70, 170, -145, 115, -155, 20);
-        ctx.bezierCurveTo(-165, -90, -130, -170, 0, -185);
-        ctx.closePath();
-
-        const outerGrad = ctx.createLinearGradient(-140, -180, 140, 190);
-        outerGrad.addColorStop(0, '#3b4a6b');
-        outerGrad.addColorStop(0.5, '#1e293b');
-        outerGrad.addColorStop(1, '#0f172a');
-        ctx.fillStyle = outerGrad;
-        ctx.fill();
-        ctx.lineWidth = 14;
-        ctx.strokeStyle = '#94a3b8';
-        ctx.stroke();
-
-        // Inner raised bevel ring
-        ctx.beginPath();
-        ctx.arc(0, -5, 108, 0, Math.PI * 2);
-        const coreGrad = ctx.createRadialGradient(-25, -35, 10, 0, -5, 115);
-        coreGrad.addColorStop(0, '#38bdf8');
-        coreGrad.addColorStop(0.45, '#6366f1');
-        coreGrad.addColorStop(1, '#1e1b4b');
-        ctx.fillStyle = coreGrad;
-        ctx.fill();
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.stroke();
-
-        // Central bright geometric crystal
-        ctx.beginPath();
-        ctx.moveTo(0, -78);
-        ctx.lineTo(58, -5);
-        ctx.lineTo(0, 72);
-        ctx.lineTo(-58, -5);
-        ctx.closePath();
-        const gemGrad = ctx.createLinearGradient(-50, -75, 50, 70);
-        gemGrad.addColorStop(0, '#ffffff');
-        gemGrad.addColorStop(0.4, '#a5f3fc');
-        gemGrad.addColorStop(1, '#38bdf8');
-        ctx.fillStyle = gemGrad;
-        ctx.fill();
-
-        // Inner highlight facet
-        ctx.beginPath();
-        ctx.moveTo(0, -78);
-        ctx.lineTo(58, -5);
-        ctx.lineTo(0, -12);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.fill();
-
-        // Side wing accents
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(-130, -14, 28, 18);
-        ctx.fillRect(102, -14, 28, 18);
-
-        ctx.restore();
-        state.sourceName = 'Sample Shield';
-        processBackgroundRemoval();
-      }
-
-      // ==========================================
-      // 4. AUTO BACKGROUND REMOVAL (Edge Flood-Fill + Feather)
-      // ==========================================
-      function processBackgroundRemoval() {
-        const src = state.originalCanvas;
-        const w = src.width;
-        const h = src.height;
-        if (!w || !h) return;
-
-        const dst = state.cutoutCanvas;
-        dst.width = w;
-        dst.height = h;
-        const dCtx = dst.getContext('2d');
-        dCtx.drawImage(src, 0, 0);
-
-        if (!state.bgRemove) {
-          renderPreviewCanvas();
-          return;
-        }
-
-        const imgData = dCtx.getImageData(0, 0, w, h);
-        const data = imgData.data;
-
-        // Sample corner & border pixels to estimate background color
-        const samples = [
-          0,
-          (w - 1) * 4,
-          ((h - 1) * w) * 4,
-          ((h - 1) * w + (w - 1)) * 4,
-          (Math.floor(w / 2)) * 4,
-          ((h - 1) * w + Math.floor(w / 2)) * 4,
-        ];
-        let br = 0, bg = 0, bb = 0;
-        for (const idx of samples) {
-          br += data[idx];
-          bg += data[idx + 1];
-          bb += data[idx + 2];
-        }
-        br /= samples.length;
-        bg /= samples.length;
-        bb /= samples.length;
-
-        const tol = state.tolerance;
-        const feather = state.feather;
-        const maxDist = tol + feather;
-
-        // BFS flood-fill from image borders so interior matching colors stay intact
-        const visited = new Uint8Array(w * h);
-        const queue = new Int32Array(w * h);
-        let head = 0, tail = 0;
-
-        function colorDist(pos) {
-          const i = pos * 4;
-          const dr = data[i] - br;
-          const dg = data[i + 1] - bg;
-          const db = data[i + 2] - bb;
-          return Math.sqrt(dr * dr + dg * dg + db * db);
-        }
-
-        function tryEnqueue(x, y) {
-          const pos = y * w + x;
-          if (visited[pos]) return;
-          if (colorDist(pos) <= maxDist) {
-            visited[pos] = 1;
-            queue[tail++] = pos;
-          }
-        }
-
-        for (let x = 0; x < w; x++) {
-          tryEnqueue(x, 0);
-          tryEnqueue(x, h - 1);
-        }
-        for (let y = 1; y < h - 1; y++) {
-          tryEnqueue(0, y);
-          tryEnqueue(w - 1, y);
-        }
-
-        while (head < tail) {
-          const pos = queue[head++];
-          const x = pos % w;
-          const y = (pos - x) / w;
-          const dist = colorDist(pos);
-
-          if (dist <= tol) {
-            data[pos * 4 + 3] = 0;
-          } else if (feather > 0) {
-            const alphaScale = (dist - tol) / feather;
-            data[pos * 4 + 3] = Math.round(data[pos * 4 + 3] * Math.min(1, Math.max(0, alphaScale)));
-          }
-
-          if (x > 0) tryEnqueue(x - 1, y);
-          if (x < w - 1) tryEnqueue(x + 1, y);
-          if (y > 0) tryEnqueue(x, y - 1);
-          if (y < h - 1) tryEnqueue(x, y + 1);
-        }
-
-        dCtx.putImageData(imgData, 0, 0);
-        renderPreviewCanvas();
-      }
-
-      function renderPreviewCanvas() {
-        const src = (state.previewView === 'cutout' && state.bgRemove)
-          ? state.cutoutCanvas
-          : state.originalCanvas;
-        previewCanvas.width = src.width;
-        previewCanvas.height = src.height;
-        previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-        previewCtx.drawImage(src, 0, 0);
-
-        const status = $('cutout-status');
-        if (!state.bgRemove) {
-          status.textContent = 'BG Kept';
-          status.className = 'absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded bg-black/70 text-slate-300';
-        } else if (state.previewView === 'original') {
-          status.textContent = 'Original';
-          status.className = 'absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded bg-black/70 text-sky-300';
-        } else {
-          status.textContent = 'BG Removed';
-          status.className = 'absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded bg-black/70 text-emerald-300';
-        }
-      }
-
-      // ==========================================
-      // 5. THREE.JS SCENE & CUSTOM ORBIT CONTROLS
+      // THREE.JS SCENE + PROCEDURAL STUDIO HDRI ENVIRONMENT MAP
       // ==========================================
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 100);
       const renderer = new THREE.WebGLRenderer({
         canvas: viewportCanvas,
         antialias: true,
@@ -691,85 +426,109 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.1;
+      renderer.toneMappingExposure = 1.15;
+      renderer.physicallyCorrectLights = true;
 
-      // Floor Grid
+      // Build procedural Studio Softbox PMREM Environment Map (makes TRELLIS.2 PBR look crisp!)
+      function buildStudioEnvMap() {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x181f2c);
+
+        const addPanel = (color, w, h, x, y, z, rx, ry) => {
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, h),
+            new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+          );
+          m.position.set(x, y, z);
+          m.rotation.set(rx, ry, 0);
+          envScene.add(m);
+        };
+        // Overhead key softbox
+        addPanel(0xffffff, 10, 10, 0, 7, 0, Math.PI / 2, 0);
+        // Warm right fill panel
+        addPanel(0xfff1db, 8, 6, 7, 2, 4, 0, -Math.PI / 3);
+        // Cool left rim panel
+        addPanel(0xdbeafe, 8, 6, -7, 2, -2, 0, Math.PI / 2.2);
+        // Subtle floor bounce
+        addPanel(0x334155, 14, 14, 0, -5, 0, -Math.PI / 2, 0);
+
+        const envRT = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return envRT.texture;
+      }
+      scene.environment = buildStudioEnvMap();
+
       const gridHelper = new THREE.GridHelper(8, 24, 0x334155, 0x1e293b);
-      gridHelper.position.y = -1.35;
+      gridHelper.position.y = -1.15;
       scene.add(gridHelper);
 
-      // Lighting Rig
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
       scene.add(ambientLight);
-
-      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.45);
+      const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.85);
       scene.add(hemiLight);
-
-      const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
-      keyLight.position.set(3.5, 4.5, 4);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
       scene.add(keyLight);
-
-      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+      const fillLight = new THREE.DirectionalLight(0xbae6fd, 1.0);
       fillLight.position.set(-4, 2, -2);
       scene.add(fillLight);
-
-      const rimLight = new THREE.DirectionalLight(0xa78bfa, 0.75);
+      const rimLight = new THREE.DirectionalLight(0xc4b5fd, 1.1);
       rimLight.position.set(0, 3, -5);
       scene.add(rimLight);
 
+      // Subtle wireframe showcase torus until user generates their first 3D model
+      const placeholderGeo = new THREE.IcosahedronGeometry(0.95, 2);
+      const placeholderMat = new THREE.MeshStandardMaterial({
+        color: 0x6366f1,
+        roughness: 0.25,
+        metalness: 0.7,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35,
+      });
+      const placeholderMesh = new THREE.Mesh(placeholderGeo, placeholderMat);
+      scene.add(placeholderMesh);
+
       function applyLightingPreset() {
         const rad = (state.lightAngle * Math.PI) / 180;
-        const r = 5.2;
-        keyLight.position.set(Math.cos(rad) * r, 4.2, Math.sin(rad) * r);
+        keyLight.position.set(Math.cos(rad) * 5.2, 4.2, Math.sin(rad) * 5.2);
 
         if (state.lighting === 'studio') {
-          ambientLight.intensity = 0.55;
-          hemiLight.color.setHex(0xe2e8f0);
-          hemiLight.groundColor.setHex(0x1e293b);
-          keyLight.color.setHex(0xffffff);
-          keyLight.intensity = 1.35;
-          fillLight.color.setHex(0x93c5fd);
-          fillLight.intensity = 0.65;
-          rimLight.color.setHex(0xc4b5fd);
-          rimLight.intensity = 0.75;
+          renderer.toneMappingExposure = 1.15;
+          ambientLight.intensity = 0.6;
+          hemiLight.intensity = 0.85;
+          keyLight.color.setHex(0xffffff); keyLight.intensity = 2.2;
+          fillLight.color.setHex(0xbae6fd); fillLight.intensity = 1.0;
+          rimLight.color.setHex(0xc4b5fd); rimLight.intensity = 1.1;
         } else if (state.lighting === 'daylight') {
-          ambientLight.intensity = 0.75;
-          hemiLight.color.setHex(0xfffbeb);
-          hemiLight.groundColor.setHex(0x334155);
-          keyLight.color.setHex(0xfff7ed);
-          keyLight.intensity = 1.55;
-          fillLight.color.setHex(0xbae6fd);
-          fillLight.intensity = 0.7;
-          rimLight.color.setHex(0xffffff);
-          rimLight.intensity = 0.4;
+          renderer.toneMappingExposure = 1.25;
+          ambientLight.intensity = 0.85;
+          hemiLight.intensity = 1.1;
+          keyLight.color.setHex(0xfff7ed); keyLight.intensity = 2.6;
+          fillLight.color.setHex(0xe0f2fe); fillLight.intensity = 1.0;
+          rimLight.color.setHex(0xffffff); rimLight.intensity = 0.6;
         } else if (state.lighting === 'dramatic') {
-          ambientLight.intensity = 0.22;
-          hemiLight.color.setHex(0x334155);
-          hemiLight.groundColor.setHex(0x090b10);
-          keyLight.color.setHex(0xfde68a);
-          keyLight.intensity = 2.0;
-          fillLight.color.setHex(0x38bdf8);
-          fillLight.intensity = 0.35;
-          rimLight.color.setHex(0xf97316);
-          rimLight.intensity = 1.4;
+          renderer.toneMappingExposure = 1.05;
+          ambientLight.intensity = 0.25;
+          hemiLight.intensity = 0.35;
+          keyLight.color.setHex(0xfde68a); keyLight.intensity = 3.0;
+          fillLight.color.setHex(0x38bdf8); fillLight.intensity = 0.5;
+          rimLight.color.setHex(0xf97316); rimLight.intensity = 2.2;
         } else if (state.lighting === 'neon') {
-          ambientLight.intensity = 0.3;
-          hemiLight.color.setHex(0x818cf8);
-          hemiLight.groundColor.setHex(0x0f172a);
-          keyLight.color.setHex(0x22d3ee);
-          keyLight.intensity = 1.65;
-          fillLight.color.setHex(0xe879f9);
-          fillLight.intensity = 1.25;
-          rimLight.color.setHex(0x818cf8);
-          rimLight.intensity = 1.4;
+          renderer.toneMappingExposure = 1.15;
+          ambientLight.intensity = 0.35;
+          hemiLight.intensity = 0.45;
+          keyLight.color.setHex(0x22d3ee); keyLight.intensity = 2.5;
+          fillLight.color.setHex(0xe879f9); fillLight.intensity = 1.9;
+          rimLight.color.setHex(0x818cf8); rimLight.intensity = 2.0;
         }
       }
 
-      // Smooth Orbit State
       const orbit = {
         theta: 0.45,
-        phi: Math.PI / 2 - 0.22,
-        radius: 4.3,
+        phi: Math.PI / 2 - 0.18,
+        radius: 3.8,
         target: new THREE.Vector3(0, 0, 0),
         dragging: false,
         panning: false,
@@ -779,8 +538,8 @@
       };
 
       function updateCameraFromOrbit() {
-        orbit.phi = Math.max(0.12, Math.min(Math.PI - 0.12, orbit.phi));
-        orbit.radius = Math.max(1.2, Math.min(14, orbit.radius));
+        orbit.phi = Math.max(0.1, Math.min(Math.PI - 0.1, orbit.phi));
+        orbit.radius = Math.max(1.0, Math.min(14, orbit.radius));
         camera.position.x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
         camera.position.y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
         camera.position.z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
@@ -789,13 +548,12 @@
 
       function resetCamera() {
         orbit.theta = 0.45;
-        orbit.phi = Math.PI / 2 - 0.22;
-        orbit.radius = 4.3;
+        orbit.phi = Math.PI / 2 - 0.18;
+        orbit.radius = 3.8;
         orbit.target.set(0, 0, 0);
         updateCameraFromOrbit();
       }
 
-      // Pointer & Touch Orbit Events
       viewportCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
       viewportCanvas.addEventListener('pointerdown', (e) => {
         viewportCanvas.setPointerCapture(e.pointerId);
@@ -810,7 +568,6 @@
         const dy = e.clientY - orbit.lastY;
         orbit.lastX = e.clientX;
         orbit.lastY = e.clientY;
-
         if (orbit.panning) {
           const panSpeed = orbit.radius * 0.0018;
           const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
@@ -823,29 +580,26 @@
         }
         updateCameraFromOrbit();
       });
-      viewportCanvas.addEventListener('pointerup', () => {
-        orbit.dragging = false;
-        orbit.panning = false;
-      });
+      viewportCanvas.addEventListener('pointerup', () => { orbit.dragging = false; orbit.panning = false; });
       viewportCanvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         orbit.radius *= (1 + e.deltaY * 0.001);
         updateCameraFromOrbit();
       }, { passive: false });
-
-      // Touch pinch zoom
       viewportCanvas.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
-          const dx = e.touches[0].clientX - e.touches[1].clientX;
-          const dy = e.touches[0].clientY - e.touches[1].clientY;
-          orbit.pinchDist = Math.hypot(dx, dy);
+          orbit.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
         }
       }, { passive: true });
       viewportCanvas.addEventListener('touchmove', (e) => {
         if (e.touches.length === 2 && orbit.pinchDist > 0) {
-          const dx = e.touches[0].clientX - e.touches[1].clientX;
-          const dy = e.touches[0].clientY - e.touches[1].clientY;
-          const dist = Math.hypot(dx, dy);
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
           orbit.radius *= (orbit.pinchDist / Math.max(10, dist));
           orbit.pinchDist = dist;
           updateCameraFromOrbit();
@@ -863,7 +617,7 @@
       window.addEventListener('resize', resizeViewport);
 
       // ==========================================
-      // 6. INSTANT 3D VOLUMETRIC RELIEF MESH GENERATOR
+      // GPU MEMORY CLEANUP & RENDER MODES
       // ==========================================
       function disposeMaterialDeep(mat) {
         if (!mat) return;
@@ -889,212 +643,10 @@
           state.activeModelGroup = null;
           state.activeRemoteGlbUrl = null;
         }
-        if (state.activeTexture) {
-          state.activeTexture.dispose();
-          state.activeTexture = null;
-        }
       }
 
-      function buildInstantPreviewMesh() {
-        clearActiveModel();
-
-        const srcCanvas = state.bgRemove ? state.cutoutCanvas : state.originalCanvas;
-        const res = state.resolution;
-        const aspect = srcCanvas.width / Math.max(1, srcCanvas.height);
-
-        // Downsample onto grid for smooth heightfield calculation
-        const sampleCanvas = document.createElement('canvas');
-        sampleCanvas.width = res;
-        sampleCanvas.height = res;
-        const sCtx = sampleCanvas.getContext('2d');
-        sCtx.clearRect(0, 0, res, res);
-        sCtx.drawImage(srcCanvas, 0, 0, res, res);
-        const pixels = sCtx.getImageData(0, 0, res, res).data;
-
-        const mask = new Uint8Array(res * res);
-        const heightMap = new Float32Array(res * res);
-
-        // Compute distance-from-edge inflation + luminance relief
-        for (let y = 0; y < res; y++) {
-          for (let x = 0; x < res; x++) {
-            const idx = y * res + x;
-            const p = idx * 4;
-            const a = pixels[p + 3] / 255;
-            if (a > 0.2) {
-              mask[idx] = 1;
-              const lum = (0.299 * pixels[p] + 0.587 * pixels[p + 1] + 0.114 * pixels[p + 2]) / 255;
-              heightMap[idx] = 0.25 + (state.invertDepth ? (1 - lum) : lum) * 0.75;
-            }
-          }
-        }
-
-        // Smooth heightmap 2 passes so edges round naturally
-        const smooth = new Float32Array(res * res);
-        for (let pass = 0; pass < 2; pass++) {
-          for (let y = 0; y < res; y++) {
-            for (let x = 0; x < res; x++) {
-              const idx = y * res + x;
-              if (!mask[idx]) { smooth[idx] = 0; continue; }
-              let sum = 0, cnt = 0;
-              for (let dy = -1; dy <= 1; dy++) {
-                for (let dx = -1; dx <= 1; dx++) {
-                  const nx = x + dx, ny = y + dy;
-                  if (nx >= 0 && nx < res && ny >= 0 && ny < res) {
-                    sum += heightMap[ny * res + nx];
-                    cnt++;
-                  }
-                }
-              }
-              smooth[idx] = sum / cnt;
-            }
-          }
-          heightMap.set(smooth);
-        }
-
-        const planeW = aspect >= 1 ? 2.2 : 2.2 * aspect;
-        const planeH = aspect >= 1 ? 2.2 / aspect : 2.2;
-        const depthScale = state.depth;
-
-        const positions = [];
-        const uvs = [];
-        const indices = [];
-
-        // Front vertices: 0 .. res*res - 1
-        // Back vertices (if doubleSided): res*res .. 2*res*res - 1
-        const totalGrid = res * res;
-        for (let y = 0; y < res; y++) {
-          for (let x = 0; x < res; x++) {
-            const idx = y * res + x;
-            const u = x / (res - 1);
-            const v = 1 - y / (res - 1);
-            const px = (u - 0.5) * planeW;
-            const py = (v - 0.5) * planeH;
-            const pz = mask[idx] ? heightMap[idx] * depthScale * 0.5 : 0;
-            positions.push(px, py, pz);
-            uvs.push(u, v);
-          }
-        }
-
-        if (state.doubleSided) {
-          for (let y = 0; y < res; y++) {
-            for (let x = 0; x < res; x++) {
-              const idx = y * res + x;
-              const u = x / (res - 1);
-              const v = 1 - y / (res - 1);
-              const px = (u - 0.5) * planeW;
-              const py = (v - 0.5) * planeH;
-              const pz = mask[idx] ? -heightMap[idx] * depthScale * 0.5 : 0;
-              positions.push(px, py, pz);
-              uvs.push(u, v);
-            }
-          }
-        }
-
-        // Build front (and back) faces only for non-transparent cells
-        for (let y = 0; y < res - 1; y++) {
-          for (let x = 0; x < res - 1; x++) {
-            const a = y * res + x;
-            const b = a + 1;
-            const c = (y + 1) * res + x;
-            const d = c + 1;
-            if (mask[a] && mask[b] && mask[c] && mask[d]) {
-              // Front CCW
-              indices.push(a, c, b);
-              indices.push(b, c, d);
-
-              if (state.doubleSided) {
-                const a2 = a + totalGrid;
-                const b2 = b + totalGrid;
-                const c2 = c + totalGrid;
-                const d2 = d + totalGrid;
-                // Back CCW (reversed winding)
-                indices.push(a2, b2, c2);
-                indices.push(b2, d2, c2);
-              }
-            }
-          }
-        }
-
-        // Stitch boundary edges between front and back for a watertight shell
-        if (state.doubleSided) {
-          const isFilledCell = (cx, cy) => {
-            if (cx < 0 || cy < 0 || cx >= res - 1 || cy >= res - 1) return false;
-            const a = cy * res + cx;
-            return !!(mask[a] && mask[a + 1] && mask[a + res] && mask[a + res + 1]);
-          };
-
-          for (let y = 0; y < res - 1; y++) {
-            for (let x = 0; x < res - 1; x++) {
-              if (!isFilledCell(x, y)) continue;
-              const a = y * res + x;
-              const b = a + 1;
-              const c = a + res;
-              const d = c + 1;
-
-              // Top edge
-              if (!isFilledCell(x, y - 1)) {
-                indices.push(a, b, a + totalGrid, b, b + totalGrid, a + totalGrid);
-              }
-              // Bottom edge
-              if (!isFilledCell(x, y + 1)) {
-                indices.push(d, c, d + totalGrid, c, c + totalGrid, d + totalGrid);
-              }
-              // Left edge
-              if (!isFilledCell(x - 1, y)) {
-                indices.push(c, a, c + totalGrid, a, a + totalGrid, c + totalGrid);
-              }
-              // Right edge
-              if (!isFilledCell(x + 1, y)) {
-                indices.push(b, d, b + totalGrid, d, d + totalGrid, b + totalGrid);
-              }
-            }
-          }
-        }
-
-        const geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-        geom.setIndex(indices);
-        geom.computeVertexNormals();
-
-        const tex = new THREE.CanvasTexture(srcCanvas);
-        tex.encoding = THREE.sRGBEncoding;
-        tex.needsUpdate = true;
-        state.activeTexture = tex;
-
-        const mat = new THREE.MeshStandardMaterial({
-          map: tex,
-          roughness: 0.42,
-          metalness: 0.15,
-          side: state.doubleSided ? THREE.FrontSide : THREE.DoubleSide,
-        });
-
-        const mesh = new THREE.Mesh(geom, mat);
-        mesh.name = 'Morph3D_Mesh';
-
-        const group = new THREE.Group();
-        group.name = 'Morph3D_Root';
-        group.add(mesh);
-
-        // Center and normalize bounding box
-        const box = new THREE.Box3().setFromObject(group);
-        const center = box.getCenter(new THREE.Vector3());
-        mesh.position.sub(center);
-
-        scene.add(group);
-        state.activeModelGroup = group;
-
-        applyRenderMode();
-        updateMeshStats();
-      }
-
-      // ==========================================
-      // 7. RENDER MODE & STATS
-      // ==========================================
       function applyRenderMode() {
         if (!state.activeModelGroup) return;
-
-        // Remove any previous wireframe overlay children
         const toRemove = [];
         state.activeModelGroup.traverse((obj) => {
           if (obj.userData && obj.userData.isWireOverlay) toRemove.push(obj);
@@ -1106,13 +658,11 @@
 
         state.activeModelGroup.traverse((obj) => {
           if (!obj.isMesh || (obj.userData && obj.userData.isWireOverlay)) return;
-
           if (!obj.userData.origMaterial && obj.material) {
             obj.userData.origMaterial = obj.material;
           }
           const origMat = obj.userData.origMaterial;
           if (!origMat) return;
-
           if (obj.material && obj.material !== origMat && obj.material.dispose) {
             obj.material.dispose();
           }
@@ -1122,24 +672,17 @@
           } else if (state.renderMode === 'clay') {
             obj.material = new THREE.MeshStandardMaterial({
               color: 0xd4d4d8,
-              roughness: 0.72,
+              roughness: 0.65,
               metalness: 0.05,
               side: origMat.side !== undefined ? origMat.side : THREE.FrontSide,
             });
           } else if (state.renderMode === 'wireframe') {
-            obj.material = new THREE.MeshBasicMaterial({
-              color: 0x818cf8,
-              wireframe: true,
-            });
+            obj.material = new THREE.MeshBasicMaterial({ color: 0x818cf8, wireframe: true });
           } else if (state.renderMode === 'wire-overlay') {
             obj.material = origMat;
-            const wireMat = new THREE.MeshBasicMaterial({
-              color: 0x38bdf8,
-              wireframe: true,
-              transparent: true,
-              opacity: 0.35,
-            });
-            const wireMesh = new THREE.Mesh(obj.geometry, wireMat);
+            const wireMesh = new THREE.Mesh(obj.geometry, new THREE.MeshBasicMaterial({
+              color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.3,
+            }));
             wireMesh.position.copy(obj.position);
             wireMesh.rotation.copy(obj.rotation);
             wireMesh.scale.copy(obj.scale).multiplyScalar(1.002);
@@ -1150,8 +693,7 @@
       }
 
       function updateMeshStats() {
-        let tris = 0;
-        let verts = 0;
+        let tris = 0, verts = 0;
         if (state.activeModelGroup) {
           state.activeModelGroup.traverse((obj) => {
             if (!obj.isMesh || (obj.userData && obj.userData.isWireOverlay)) return;
@@ -1169,7 +711,7 @@
       }
 
       // ==========================================
-      // 8. CLOUD AI 3D API CLIENT (Meshy v2 / Tripo3D v3 / fal.ai)
+      // 360° AI GENERATION ENGINE
       // ==========================================
       function setProgress(show, label, pct) {
         const box = $('progress-box');
@@ -1185,33 +727,33 @@
         $('progress-bar').style.width = Math.min(100, Math.max(0, pct)) + '%';
       }
 
-      async function generateViaCloudAPI() {
+      async function generate3DModel() {
+        if (!state.uploadedDataUri) {
+          showToast('Please upload an image first.', 'warn');
+          return;
+        }
         if (state.provider !== 'free_trellis' && !state.apiKey && !state.proxyUrl) {
-          showToast('Please enter your API key in API Setup first, or select Free AI 360° (TRELLIS.2).', 'warn');
+          showToast('Enter your API key in API Setup, or select Free AI 360°.', 'warn');
           openApiModal();
           return;
         }
-        const isRelativeProxy = state.proxyUrl && state.proxyUrl.startsWith('/');
-        const isHttpsProxy = state.proxyUrl && state.proxyUrl.startsWith('https://');
-        if (state.proxyUrl && !isRelativeProxy && !isHttpsProxy) {
-          showToast('Proxy URL must start with https:// or /api/...', 'error');
+        if (!state.proxyUrl && state.provider === 'free_trellis') {
+          showToast('Connect your Render backend URL in API Setup (or open your live Render website) to run TRELLIS.2.', 'warn');
+          openApiModal();
           return;
         }
-
-        const srcCanvas = state.bgRemove ? state.cutoutCanvas : state.originalCanvas;
-        const dataUri = srcCanvas.toDataURL('image/png');
 
         state.isGenerating = true;
         state.abortController = new AbortController();
         const signal = state.abortController.signal;
         $('btn-generate').disabled = true;
-        setProgress(true, `Submitting to ${state.provider.toUpperCase()}...`, 12);
+        setProgress(true, 'Sending full-res image to 3D AI...', 10);
 
         try {
           let glbUrl = null;
+          let engineLabel = state.provider.toUpperCase();
 
           if (state.proxyUrl) {
-            // Async job queue on backend proxy (prevents Render 100s timeout & gives live progress)
             const baseProxy = state.proxyUrl.replace(/\/+$/, '');
             const startRes = await fetch(`${baseProxy}/start`, {
               method: 'POST',
@@ -1219,8 +761,12 @@
               signal,
               body: JSON.stringify({
                 provider: state.provider,
-                image_data_uri: dataUri,
+                image_data_uri: state.uploadedDataUri,
                 enable_pbr: state.pbr,
+                polycount: state.polycount,
+                resolution: state.resolution,
+                texture_size: state.textureSize,
+                api_key: state.apiKey || undefined,
               }),
             });
             if (!startRes.ok) {
@@ -1230,206 +776,35 @@
             const { jobId } = await startRes.json();
             if (!jobId) throw new Error('Server did not return a jobId.');
 
-            for (let i = 0; i < 90; i++) {
+            for (let i = 0; i < 120; i++) {
               await new Promise((r) => setTimeout(r, 2500));
               if (signal.aborted) throw new Error('CANCELLED');
               const stRes = await fetch(`${baseProxy}/status/${encodeURIComponent(jobId)}`, { signal });
               if (!stRes.ok) throw new Error(`Status check failed (${stRes.status})`);
               const job = await stRes.json();
-              setProgress(true, job.message || 'Processing 3D model...', job.progress || 25);
+              setProgress(true, job.message || 'Generating 360° mesh...', job.progress || 25);
               if (job.status === 'done') {
                 glbUrl = job.glb_url;
+                engineLabel = job.engine_used || engineLabel;
                 break;
               }
               if (job.status === 'error') {
                 throw new Error(job.error || '3D generation failed on server.');
               }
             }
-          } else if (state.provider === 'free_trellis') {
-            // Free Microsoft TRELLIS.2 on Hugging Face ZeroGPU (no paid API key required)
-            const base = 'https://microsoft-trellis-2.hf.space';
-            const authHeaders = state.apiKey ? { 'Authorization': `Bearer ${state.apiKey}` } : {};
-
-            setProgress(true, 'Uploading image to Free TRELLIS.2 AI...', 18);
-            const imgBlob = await new Promise((res) => srcCanvas.toBlob(res, 'image/png'));
-            const fd = new FormData();
-            fd.append('files', imgBlob, 'input.png');
-
-            const upRes = await fetch(`${base}/gradio_api/upload`, {
-              method: 'POST',
-              headers: authHeaders,
-              body: fd,
-            });
-            if (!upRes.ok) throw new Error(`Free AI upload failed (${upRes.status})`);
-            const upJson = await upRes.json();
-            const uploadedPath = Array.isArray(upJson) ? upJson[0] : upJson.path;
-            if (!uploadedPath) throw new Error('Could not upload image to TRELLIS.2');
-
-            setProgress(true, 'Queued on Free ZeroGPU (may take 30-90s)...', 32);
-            const callRes = await fetch(`${base}/gradio_api/call/generate_glb`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...authHeaders },
-              body: JSON.stringify({
-                data: [
-                  { path: uploadedPath, meta: { _type: 'gradio.FileData' }, orig_name: 'input.png' },
-                  0, '1024', 7.5, 0.7, 12, 5.0,
-                  7.5, 0.5, 12, 3.0,
-                  1.0, 0.0, 12, 3.0,
-                  300000, 2048
-                ]
-              }),
-            });
-            if (!callRes.ok) throw new Error(`Free AI queue error (${callRes.status})`);
-            const callJson = await callRes.json();
-            const eventId = callJson.event_id;
-            if (!eventId) throw new Error('No event ID returned by TRELLIS.2');
-
-            setProgress(true, 'Generating 360° 3D mesh on Free GPU...', 55);
-            const streamRes = await fetch(`${base}/gradio_api/call/generate_glb/${eventId}`, {
-              headers: authHeaders,
-            });
-            if (!streamRes.ok) throw new Error(`Free AI stream error (${streamRes.status})`);
-            const sseText = await streamRes.text();
-
-            // Parse Gradio SSE events (event: complete / event: error)
-            const blocks = sseText.split('\n\n');
-            let completeData = null;
-            let errMsg = null;
-            for (const blk of blocks) {
-              if (blk.includes('event: error')) {
-                const m = blk.match(/data:\s*(.*)/);
-                errMsg = m ? m[1] : 'Free ZeroGPU quota busy — try again in a minute or add a free HF Token.';
-              }
-              if (blk.includes('event: complete')) {
-                const m = blk.match(/data:\s*(.*)/);
-                if (m) {
-                  try { completeData = JSON.parse(m[1]); } catch (e) {}
-                }
-              }
-            }
-            if (errMsg && !completeData) throw new Error(errMsg);
-            if (Array.isArray(completeData) && completeData[0]) {
-              const out = completeData[0];
-              glbUrl = out.url || (out.path ? `${base}/gradio_api/file=${out.path}` : null);
-            }
-          } else if (state.provider === 'meshy') {
-            // Meshy API v2: POST /openapi/v2/image-to-3d -> poll /openapi/v2/tasks/{id}
-            const createRes = await fetch('https://api.meshy.ai/openapi/v2/image-to-3d', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${state.apiKey}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                image_url: dataUri,
-                should_texture: true,
-                enable_pbr: state.pbr,
-              }),
-            });
-            if (!createRes.ok) throw new Error(`Meshy API error (${createRes.status})`);
-            const created = await createRes.json();
-            const taskId = created.result || created.id;
-            if (!taskId) throw new Error('No task ID returned by Meshy');
-
-            for (let i = 0; i < 60; i++) {
-              await new Promise((r) => setTimeout(r, 3000));
-              const pollRes = await fetch(`https://api.meshy.ai/openapi/v2/tasks/${taskId}`, {
-                headers: { 'Authorization': `Bearer ${state.apiKey}` },
-              });
-              if (!pollRes.ok) throw new Error(`Meshy poll error (${pollRes.status})`);
-              const task = await pollRes.json();
-              setProgress(true, `Meshy 3D: ${task.status || 'processing'}`, Math.max(20, task.progress || 25));
-              if (task.status === 'SUCCEEDED') {
-                glbUrl = task.output?.model_urls?.glb || task.model_urls?.glb;
-                break;
-              }
-              if (task.status === 'FAILED' || task.status === 'EXPIRED') {
-                throw new Error(task.task_error?.message || 'Meshy task failed');
-              }
-            }
-          } else if (state.provider === 'tripo') {
-            // Tripo3D API v3: POST /v3/generation/image-to-model -> poll /v3/tasks/{task_id}
-            const createRes = await fetch('https://openapi.tripo3d.ai/v3/generation/image-to-model', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${state.apiKey}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                input: dataUri,
-                pbr: state.pbr,
-              }),
-            });
-            if (!createRes.ok) throw new Error(`Tripo3D API error (${createRes.status})`);
-            const created = await createRes.json();
-            const taskId = created.data?.task_id;
-            if (!taskId) throw new Error('No task ID returned by Tripo3D');
-
-            for (let i = 0; i < 60; i++) {
-              await new Promise((r) => setTimeout(r, 3000));
-              const pollRes = await fetch(`https://openapi.tripo3d.ai/v3/tasks/${taskId}`, {
-                headers: { 'Authorization': `Bearer ${state.apiKey}` },
-              });
-              if (!pollRes.ok) throw new Error(`Tripo3D poll error (${pollRes.status})`);
-              const task = await pollRes.json();
-              const d = task.data || {};
-              setProgress(true, `Tripo3D: ${d.status || 'running'}`, Math.max(20, d.progress || 25));
-              if (d.status === 'success') {
-                glbUrl = d.output?.model || d.output?.pbr_model;
-                break;
-              }
-              if (d.status === 'failed') throw new Error('Tripo3D generation failed');
-            }
-          } else if (state.provider === 'fal') {
-            // fal.ai Hunyuan3D v3
-            const createRes = await fetch('https://queue.fal.run/fal-ai/hunyuan3d-v3/image-to-3d', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Key ${state.apiKey}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                input_image_url: dataUri,
-                enable_pbr: state.pbr,
-              }),
-            });
-            if (!createRes.ok) throw new Error(`fal.ai API error (${createRes.status})`);
-            const queued = await createRes.json();
-            const statusUrl = queued.status_url;
-            const responseUrl = queued.response_url;
-            if (!statusUrl) throw new Error('No status_url returned by fal.ai');
-
-            for (let i = 0; i < 60; i++) {
-              await new Promise((r) => setTimeout(r, 3000));
-              const stRes = await fetch(statusUrl, {
-                headers: { 'Authorization': `Key ${state.apiKey}` },
-              });
-              const st = await stRes.json();
-              setProgress(true, `fal.ai: ${st.status || 'IN_PROGRESS'}`, Math.min(90, 25 + i * 3));
-              if (st.status === 'COMPLETED') {
-                const finalRes = await fetch(responseUrl, {
-                  headers: { 'Authorization': `Key ${state.apiKey}` },
-                });
-                const finalJson = await finalRes.json();
-                glbUrl = finalJson.model_mesh?.url || finalJson.glb?.url;
-                break;
-              }
-              if (st.status === 'FAILED') throw new Error('fal.ai generation failed');
-            }
           }
 
-          if (!glbUrl) throw new Error('No 3D model URL received from provider.');
-
-          setProgress(true, 'Loading 360° GLB into viewport...', 95);
-          await loadGLBIntoScene(glbUrl);
+          if (!glbUrl) throw new Error('No 3D model URL received.');
+          setProgress(true, 'Loading PBR .GLB into studio viewport...', 96);
+          await loadGLBIntoScene(glbUrl, engineLabel);
           setProgress(false, '', 0);
-          showToast('360° AI 3D model loaded!', 'success');
+          showToast(`360° 3D model ready (${engineLabel})!`, 'success');
         } catch (err) {
           setProgress(false, '', 0);
           if (err.name === 'AbortError' || err.message === 'CANCELLED') {
             showToast('Generation cancelled.', 'info');
           } else {
-            showToast(`${err.message}`, 'error');
+            showToast(err.message, 'error');
           }
         } finally {
           state.isGenerating = false;
@@ -1438,19 +813,26 @@
         }
       }
 
-      function loadGLBIntoScene(url) {
+      function loadGLBIntoScene(url, engineLabel) {
         return new Promise((resolve, reject) => {
-          if (!THREE.GLTFLoader) {
-            reject(new Error('GLTFLoader not available'));
-            return;
-          }
+          if (!THREE.GLTFLoader) return reject(new Error('GLTFLoader not available'));
           const loader = new THREE.GLTFLoader();
           loader.setCrossOrigin('anonymous');
           loader.load(
             url,
             (gltf) => {
               clearActiveModel();
+              placeholderMesh.visible = false;
+              $('empty-overlay').classList.add('hidden');
+
               const root = gltf.scene;
+              root.traverse((obj) => {
+                if (obj.isMesh && obj.material) {
+                  obj.material.envMapIntensity = 1.15;
+                  obj.material.needsUpdate = true;
+                }
+              });
+
               const box = new THREE.Box3().setFromObject(root);
               const size = box.getSize(new THREE.Vector3());
               const center = box.getCenter(new THREE.Vector3());
@@ -1462,29 +844,27 @@
               scene.add(root);
               state.activeModelGroup = root;
               state.activeRemoteGlbUrl = url;
-              state.sourceName = `${state.provider.toUpperCase()} 360° AI`;
+              state.sourceName = engineLabel;
               applyRenderMode();
               updateMeshStats();
               resetCamera();
               resolve();
             },
             undefined,
-            () => reject(new Error('Could not load GLB from remote URL'))
+            () => reject(new Error('Could not load .GLB into 3D viewport'))
           );
         });
       }
 
       // ==========================================
-      // 9. BUILT-IN 3D EXPORTERS (.OBJ, .STL, .GLB)
+      // EXPORTERS (.GLB, .OBJ, .STL, .WEBM)
       // ==========================================
       function collectExportMeshes() {
         const meshes = [];
         if (!state.activeModelGroup) return meshes;
         state.activeModelGroup.updateMatrixWorld(true);
         state.activeModelGroup.traverse((obj) => {
-          if (obj.isMesh && !(obj.userData && obj.userData.isWireOverlay)) {
-            meshes.push(obj);
-          }
+          if (obj.isMesh && !(obj.userData && obj.userData.isWireOverlay)) meshes.push(obj);
         });
         return meshes;
       }
@@ -1500,20 +880,30 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
+      async function exportGLB() {
+        if (!state.activeRemoteGlbUrl) return showToast('Generate a 3D model first.', 'warn');
+        try {
+          showToast('Downloading original PBR .GLB...', 'info');
+          const res = await fetch(state.activeRemoteGlbUrl);
+          if (!res.ok) throw new Error(`Download failed (${res.status})`);
+          downloadBlob(await res.blob(), `morph3d-${state.polycount / 1000}k.glb`);
+          showToast('Downloaded original PBR .GLB!', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+
       function exportOBJ() {
         const meshes = collectExportMeshes();
-        if (!meshes.length) return showToast('No 3D model to export yet.', 'warn');
-
-        let output = '# Exported by Morph3D Studio\n';
+        if (!meshes.length) return showToast('Generate a 3D model first.', 'warn');
+        let output = '# Exported by Morph3D Studio v2.5\n';
         let vertexOffset = 1;
         const v = new THREE.Vector3();
-
         meshes.forEach((mesh, mIdx) => {
           output += `o Model_${mIdx + 1}\n`;
           const geom = mesh.geometry;
           const pos = geom.getAttribute('position');
           const uv = geom.getAttribute('uv');
-
           for (let i = 0; i < pos.count; i++) {
             v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
             output += `v ${v.x.toFixed(5)} ${v.y.toFixed(5)} ${v.z.toFixed(5)}\n`;
@@ -1523,7 +913,6 @@
               output += `vt ${uv.getX(i).toFixed(5)} ${uv.getY(i).toFixed(5)}\n`;
             }
           }
-
           const index = geom.index;
           if (index) {
             for (let i = 0; i < index.count; i += 3) {
@@ -1534,259 +923,72 @@
             }
           } else {
             for (let i = 0; i < pos.count; i += 3) {
-              const a = i + vertexOffset;
-              const b = i + 1 + vertexOffset;
-              const c = i + 2 + vertexOffset;
+              const a = i + vertexOffset, b = i + 1 + vertexOffset, c = i + 2 + vertexOffset;
               output += uv ? `f ${a}/${a} ${b}/${b} ${c}/${c}\n` : `f ${a} ${b} ${c}\n`;
             }
           }
           vertexOffset += pos.count;
         });
-
         downloadBlob(new Blob([output], { type: 'text/plain' }), 'morph3d-model.obj');
         showToast('Exported morph3d-model.obj', 'success');
       }
 
       function exportSTL() {
         const meshes = collectExportMeshes();
-        if (!meshes.length) return showToast('No 3D model to export yet.', 'warn');
-
+        if (!meshes.length) return showToast('Generate a 3D model first.', 'warn');
         let totalTris = 0;
         meshes.forEach((m) => {
           const g = m.geometry;
           totalTris += g.index ? Math.floor(g.index.count / 3) : Math.floor(g.getAttribute('position').count / 3);
         });
-
         const buffer = new ArrayBuffer(84 + totalTris * 50);
         const view = new DataView(buffer);
         view.setUint32(80, totalTris, true);
-
         let offset = 84;
-        const vA = new THREE.Vector3();
-        const vB = new THREE.Vector3();
-        const vC = new THREE.Vector3();
-        const cb = new THREE.Vector3();
-        const ab = new THREE.Vector3();
-
+        const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+        const cb = new THREE.Vector3(), ab = new THREE.Vector3();
         meshes.forEach((mesh) => {
-          const g = mesh.geometry;
-          const pos = g.getAttribute('position');
-          const idx = g.index;
+          const g = mesh.geometry, pos = g.getAttribute('position'), idx = g.index;
           const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
-
           for (let t = 0; t < triCount; t++) {
             const i0 = idx ? idx.getX(t * 3) : t * 3;
             const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
             const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
-
             vA.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld);
             vB.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld);
             vC.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
-
-            cb.subVectors(vC, vB);
-            ab.subVectors(vA, vB);
-            cb.cross(ab).normalize();
-
+            cb.subVectors(vC, vB); ab.subVectors(vA, vB); cb.cross(ab).normalize();
             view.setFloat32(offset, cb.x, true); offset += 4;
             view.setFloat32(offset, cb.y, true); offset += 4;
             view.setFloat32(offset, cb.z, true); offset += 4;
-
             [vA, vB, vC].forEach((pt) => {
               view.setFloat32(offset, pt.x, true); offset += 4;
               view.setFloat32(offset, pt.y, true); offset += 4;
               view.setFloat32(offset, pt.z, true); offset += 4;
             });
-
             view.setUint16(offset, 0, true); offset += 2;
           }
         });
-
         downloadBlob(new Blob([buffer], { type: 'application/octet-stream' }), 'morph3d-model.stl');
-        showToast('Exported morph3d-model.stl (3D-print ready)', 'success');
-      }
-
-      async function exportGLB() {
-        // If active model came from 360° AI, download original untouched PBR .GLB directly
-        if (state.activeRemoteGlbUrl) {
-          try {
-            showToast('Downloading original 360° PBR .GLB...', 'info');
-            const res = await fetch(state.activeRemoteGlbUrl);
-            if (!res.ok) throw new Error(`Download failed (${res.status})`);
-            const blob = await res.blob();
-            downloadBlob(blob, 'morph3d-ai-360.glb');
-            showToast('Downloaded original morph3d-ai-360.glb!', 'success');
-            return;
-          } catch (e) {
-            showToast('Direct AI GLB download failed; falling back to scene export.', 'warn');
-          }
-        }
-        const meshes = collectExportMeshes();
-        if (!meshes.length) return showToast('No 3D model to export yet.', 'warn');
-
-        // Build clean glTF 2.0 binary (.glb) with embedded PNG texture
-        const mesh = meshes[0];
-        const geom = mesh.geometry;
-        const posAttr = geom.getAttribute('position');
-        const uvAttr = geom.getAttribute('uv');
-        const normAttr = geom.getAttribute('normal');
-        const idxAttr = geom.index;
-
-        const posArr = new Float32Array(posAttr.count * 3);
-        const minPos = [Infinity, Infinity, Infinity];
-        const maxPos = [-Infinity, -Infinity, -Infinity];
-        const v = new THREE.Vector3();
-        for (let i = 0; i < posAttr.count; i++) {
-          v.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
-          posArr[i * 3] = v.x; posArr[i * 3 + 1] = v.y; posArr[i * 3 + 2] = v.z;
-          if (v.x < minPos[0]) minPos[0] = v.x; if (v.x > maxPos[0]) maxPos[0] = v.x;
-          if (v.y < minPos[1]) minPos[1] = v.y; if (v.y > maxPos[1]) maxPos[1] = v.y;
-          if (v.z < minPos[2]) minPos[2] = v.z; if (v.z > maxPos[2]) maxPos[2] = v.z;
-        }
-
-        const normArr = new Float32Array(posAttr.count * 3);
-        if (normAttr) {
-          for (let i = 0; i < normAttr.count; i++) {
-            normArr[i * 3] = normAttr.getX(i);
-            normArr[i * 3 + 1] = normAttr.getY(i);
-            normArr[i * 3 + 2] = normAttr.getZ(i);
-          }
-        }
-
-        const uvArr = new Float32Array(posAttr.count * 2);
-        if (uvAttr) {
-          for (let i = 0; i < uvAttr.count; i++) {
-            uvArr[i * 2] = uvAttr.getX(i);
-            uvArr[i * 2 + 1] = 1 - uvAttr.getY(i); // glTF UV V-flip
-          }
-        }
-
-        const idxArr = idxAttr
-          ? new Uint32Array(idxAttr.array)
-          : Uint32Array.from({ length: posAttr.count }, (_, i) => i);
-
-        // Encode texture PNG bytes
-        const texCanvas = state.bgRemove ? state.cutoutCanvas : state.originalCanvas;
-        const pngBlob = await new Promise((res) => texCanvas.toBlob(res, 'image/png'));
-        const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-
-        const pad4 = (n) => (4 - (n % 4)) % 4;
-        const chunks = [
-          new Uint8Array(posArr.buffer),
-          new Uint8Array(normArr.buffer),
-          new Uint8Array(uvArr.buffer),
-          new Uint8Array(idxArr.buffer),
-          pngBytes,
-        ];
-
-        const bufferViews = [];
-        let byteOffset = 0;
-        chunks.forEach((ch, idx) => {
-          bufferViews.push({
-            buffer: 0,
-            byteOffset,
-            byteLength: ch.byteLength,
-            ...(idx < 3 ? { target: 34962 } : idx === 3 ? { target: 34963 } : {}),
-          });
-          byteOffset += ch.byteLength + pad4(ch.byteLength);
-        });
-
-        const binBuffer = new Uint8Array(byteOffset);
-        chunks.forEach((ch, idx) => binBuffer.set(ch, bufferViews[idx].byteOffset));
-
-        const gltf = {
-          asset: { version: '2.0', generator: 'Morph3D Studio' },
-          scene: 0,
-          scenes: [{ nodes: [0] }],
-          nodes: [{ mesh: 0, name: 'Morph3D_Model' }],
-          meshes: [{
-            name: 'Morph3D_Mesh',
-            primitives: [{
-              attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 },
-              indices: 3,
-              material: 0,
-            }],
-          }],
-          materials: [{
-            name: 'Morph3D_Material',
-            pbrMetallicRoughness: {
-              baseColorTexture: { index: 0 },
-              metallicFactor: 0.15,
-              roughnessFactor: 0.45,
-            },
-            alphaMode: 'MASK',
-            alphaCutoff: 0.2,
-            doubleSided: true,
-          }],
-          textures: [{ source: 0 }],
-          images: [{ bufferView: 4, mimeType: 'image/png' }],
-          accessors: [
-            { bufferView: 0, componentType: 5126, count: posAttr.count, type: 'VEC3', min: minPos, max: maxPos },
-            { bufferView: 1, componentType: 5126, count: posAttr.count, type: 'VEC3' },
-            { bufferView: 2, componentType: 5126, count: posAttr.count, type: 'VEC2' },
-            { bufferView: 3, componentType: 5125, count: idxArr.length, type: 'SCALAR' },
-          ],
-          bufferViews,
-          buffers: [{ byteLength: binBuffer.byteLength }],
-        };
-
-        const jsonBytes = new TextEncoder().encode(JSON.stringify(gltf));
-        const jsonPad = pad4(jsonBytes.byteLength);
-        const jsonLen = jsonBytes.byteLength + jsonPad;
-        const totalLen = 12 + 8 + jsonLen + 8 + binBuffer.byteLength;
-
-        const glb = new ArrayBuffer(totalLen);
-        const dv = new DataView(glb);
-        const out = new Uint8Array(glb);
-
-        // GLB Header
-        dv.setUint32(0, 0x46546c67, true); // 'glTF'
-        dv.setUint32(4, 2, true);          // version 2
-        dv.setUint32(8, totalLen, true);
-
-        // JSON Chunk
-        dv.setUint32(12, jsonLen, true);
-        dv.setUint32(16, 0x4e4f534a, true); // 'JSON'
-        out.set(jsonBytes, 20);
-        for (let i = 0; i < jsonPad; i++) out[20 + jsonBytes.byteLength + i] = 0x20;
-
-        // BIN Chunk
-        const binStart = 20 + jsonLen;
-        dv.setUint32(binStart, binBuffer.byteLength, true);
-        dv.setUint32(binStart + 4, 0x004e4942, true); // 'BIN\0'
-        out.set(binBuffer, binStart + 8);
-
-        downloadBlob(new Blob([glb], { type: 'model/gltf-binary' }), 'morph3d-model.glb');
-        showToast('Exported morph3d-model.glb with embedded texture', 'success');
+        showToast('Exported morph3d-model.stl', 'success');
       }
 
       function recordTurntableVideo() {
         if (state.isRecording) return;
-        if (!state.activeModelGroup) return showToast('No 3D model to record yet.', 'warn');
+        if (!state.activeModelGroup) return showToast('Generate a 3D model first.', 'warn');
         if (typeof MediaRecorder === 'undefined' || !viewportCanvas.captureStream) {
           return showToast('Video recording is not supported in this browser.', 'error');
         }
-
-        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? 'video/webm;codecs=vp9'
-          : 'video/webm';
-        const stream = viewportCanvas.captureStream(30);
-        const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        const recorder = new MediaRecorder(viewportCanvas.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 });
         const chunks = [];
-        const prevAutoRotate = state.autoRotate;
-        const startTheta = orbit.theta;
-        const durationMs = 4000;
-        const startTime = performance.now();
-
-        state.isRecording = true;
-        state.autoRotate = false;
+        const prevAuto = state.autoRotate, startTheta = orbit.theta, startTime = performance.now();
+        state.isRecording = true; state.autoRotate = false;
         $('btn-export-video').disabled = true;
         $('btn-video-text').textContent = 'Recording 360° (4s)...';
-        showToast('Recording 360° turntable video...', 'info');
-
         recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = () => {
-          state.isRecording = false;
-          state.autoRotate = prevAutoRotate;
+          state.isRecording = false; state.autoRotate = prevAuto;
           $('btn-export-video').disabled = false;
           $('btn-video-text').textContent = 'Record 360° Turntable Video (.WEBM)';
           if (chunks.length) {
@@ -1794,53 +996,121 @@
             showToast('Downloaded morph3d-turntable.webm!', 'success');
           }
         };
-
         recorder.start();
         function stepSpin(now) {
-          const t = Math.min(1, (now - startTime) / durationMs);
+          const t = Math.min(1, (now - startTime) / 4000);
           orbit.theta = startTheta + t * Math.PI * 2;
           updateCameraFromOrbit();
-          if (t < 1 && state.isRecording) {
-            requestAnimationFrame(stepSpin);
-          } else if (recorder.state === 'recording') {
-            recorder.stop();
-          }
+          if (t < 1 && state.isRecording) requestAnimationFrame(stepSpin);
+          else if (recorder.state === 'recording') recorder.stop();
         }
         requestAnimationFrame(stepSpin);
       }
 
       // ==========================================
-      // 10. UI WIRING & EVENT LISTENERS
+      // UI EVENTS & PRESETS
       // ==========================================
+      function applyPolyPreset(preset) {
+        if (preset === 'low') {
+          state.polycount = 100000; state.resolution = '512'; state.textureSize = 1024;
+        } else if (preset === 'medium') {
+          state.polycount = 300000; state.resolution = '1024'; state.textureSize = 2048;
+        } else if (preset === 'high') {
+          state.polycount = 500000; state.resolution = '1536'; state.textureSize = 4096;
+        }
+        $('slider-poly').value = state.polycount;
+        $('val-poly').textContent = state.polycount.toLocaleString();
+        $('select-resolution').value = state.resolution;
+        $('select-texsize').value = String(state.textureSize);
+
+        document.querySelectorAll('.preset-btn').forEach((b) => {
+          const active = b.dataset.preset === preset;
+          b.className = `preset-btn text-xs font-medium py-1.5 rounded-md transition ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        });
+      }
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPolyPreset(btn.dataset.preset));
+      });
+
+      $('slider-poly').addEventListener('input', (e) => {
+        state.polycount = Number(e.target.value);
+        $('val-poly').textContent = state.polycount.toLocaleString();
+        document.querySelectorAll('.preset-btn').forEach((b) => {
+          b.className = 'preset-btn text-xs font-medium py-1.5 rounded-md text-slate-400 hover:text-white transition';
+        });
+      });
+      $('select-resolution').addEventListener('change', (e) => { state.resolution = e.target.value; });
+      $('select-texsize').addEventListener('change', (e) => { state.textureSize = Number(e.target.value); });
+      $('select-provider').addEventListener('change', (e) => { state.provider = e.target.value; syncApiStatusUI();
+        if (state.proxyUrl === '/api/3d') {
+          fetch('/api/health').then((r) => r.ok ? r.json() : null).then((h) => {
+            if (h && h.providers) { state.serverProviders = h.providers; syncApiStatusUI(); }
+          }).catch(() => {});
+        } });
+      $('chk-pbr').addEventListener('change', (e) => { state.pbr = e.target.checked; });
+
+      function handleImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          return showToast('Please select a PNG, JPG, or WebP image.', 'error');
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            // Preserve high resolution up to 1536px so TRELLIS.2 gets sharp input!
+            const maxSide = 1536;
+            let w = img.width, h = img.height;
+            if (w > maxSide || h > maxSide) {
+              const r = maxSide / Math.max(w, h);
+              w = Math.round(w * r); h = Math.round(h * r);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let hasAlpha = false;
+            if (file.type === 'image/png' || file.type === 'image/webp') {
+              const px = ctx.getImageData(0, 0, w, h).data;
+              for (let i = 3; i < px.length; i += 64) {
+                if (px[i] < 250) { hasAlpha = true; break; }
+              }
+            }
+            state.uploadedDataUri = hasAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92);
+            $('preview-img').src = state.uploadedDataUri;
+            $('preview-box').classList.remove('hidden');
+            $('img-dims').textContent = `${w} × ${h}px`;
+            showToast('High-res image ready — click Generate 360° 3D Model.', 'success');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      $('file-input').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+      });
+      const dropzone = $('dropzone');
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-400', 'bg-indigo-500/10'); });
+      dropzone.addEventListener('dragleave', () => { dropzone.classList.remove('border-indigo-400', 'bg-indigo-500/10'); });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-indigo-400', 'bg-indigo-500/10');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+      });
+
       function syncApiStatusUI() {
         const el = $('cloud-key-status');
         if (state.provider === 'free_trellis') {
+          const hfTag = state.serverProviders && state.serverProviders.hf_token_configured ? ' · HF Priority Active' : '';
           el.className = 'text-[11px] px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 flex items-center justify-between gap-2';
-          const label = state.proxyUrl ? 'Free AI 360° Server Ready (No key needed)' : 'Free AI 360° ready (No key required)';
-          el.innerHTML = `<span>${label}</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-emerald-300 hover:text-emerald-100 shrink-0">Settings</button>`;
-        } else if (state.proxyUrl) {
-          const sp = state.serverProviders;
-          const serverHasKey = !sp || (
-            (state.provider === 'meshy' && sp.meshy_configured) ||
-            (state.provider === 'tripo' && sp.tripo_configured) ||
-            (state.provider === 'fal' && sp.fal_configured)
-          );
-          if (serverHasKey) {
-            el.className = 'text-[11px] px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 flex items-center justify-between gap-2';
-            el.innerHTML = `<span>${state.provider.toUpperCase()} Server Ready</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-emerald-300 hover:text-emerald-100 shrink-0">Edit</button>`;
-          } else {
-            el.className = 'text-[11px] px-2.5 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-center justify-between gap-2';
-            el.innerHTML = `<span>Set ${state.provider.toUpperCase()} key on server</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-amber-300 hover:text-amber-100 shrink-0">Info</button>`;
-          }
-        } else if (state.apiKey) {
-          el.className = 'text-[11px] px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 flex items-center justify-between gap-2';
-          el.innerHTML = `<span>${state.provider.toUpperCase()} key saved</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-emerald-300 hover:text-emerald-100 shrink-0">Edit</button>`;
+          el.innerHTML = `<span>Free TRELLIS.2 Ready${hfTag}</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-emerald-300 shrink-0">Settings</button>`;
         } else {
           el.className = 'text-[11px] px-2.5 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-center justify-between gap-2';
-          el.innerHTML = '<span>API key not configured</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-amber-300 hover:text-amber-100 shrink-0">Configure</button>';
+          el.innerHTML = `<span>${state.provider.toUpperCase()} selected</span><button id="btn-open-api-inline" type="button" class="underline font-medium text-amber-300 shrink-0">Setup</button>`;
         }
-        const inlineBtn = $('btn-open-api-inline');
-        if (inlineBtn) inlineBtn.addEventListener('click', openApiModal);
+        const b = $('btn-open-api-inline');
+        if (b) b.addEventListener('click', openApiModal);
       }
 
       function openApiModal() {
@@ -1849,202 +1119,40 @@
         $('input-proxy-url').value = state.proxyUrl;
         $('api-modal').classList.remove('hidden');
       }
+      function closeApiModal() { $('api-modal').classList.add('hidden'); }
 
-      function closeApiModal() {
-        $('api-modal').classList.add('hidden');
-      }
-
-      function handleImageFile(file) {
-        if (!file || !file.type.startsWith('image/')) {
-          showToast('Please select a valid PNG, JPG, or WebP image.', 'error');
-          return;
+      $('btn-api-modal').addEventListener('click', openApiModal);
+      $('btn-close-modal').addEventListener('click', closeApiModal);
+      $('api-modal').addEventListener('click', (e) => { if (e.target === $('api-modal')) closeApiModal(); });
+      $('btn-save-api').addEventListener('click', () => {
+        const proxyUrl = $('input-proxy-url').value.trim();
+        if (proxyUrl && !proxyUrl.startsWith('https://') && !proxyUrl.startsWith('/')) {
+          return showToast('Proxy URL must start with https:// or /', 'error');
         }
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxSide = 768;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxSide || h > maxSide) {
-              const ratio = maxSide / Math.max(w, h);
-              w = Math.round(w * ratio);
-              h = Math.round(h * ratio);
-            }
-            state.originalCanvas.width = w;
-            state.originalCanvas.height = h;
-            const ctx = state.originalCanvas.getContext('2d');
-            ctx.clearRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0, w, h);
-            state.sourceName = file.name.slice(0, 22);
-            processBackgroundRemoval();
-            if (state.engine === 'preview') {
-              buildInstantPreviewMesh();
-              showToast('Image loaded & 3D preview updated!', 'success');
-            } else {
-              showToast('Image ready — click Generate 3D Model.', 'info');
-            }
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      }
-
-      // File Input & Drag/Drop
-      $('file-input').addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
-      });
-
-      const dropzone = $('dropzone');
-      dropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropzone.classList.add('border-indigo-400', 'bg-indigo-500/10');
-      });
-      dropzone.addEventListener('dragleave', () => {
-        dropzone.classList.remove('border-indigo-400', 'bg-indigo-500/10');
-      });
-      dropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropzone.classList.remove('border-indigo-400', 'bg-indigo-500/10');
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-          handleImageFile(e.dataTransfer.files[0]);
-        }
-      });
-
-      $('btn-load-sample').addEventListener('click', () => {
-        createSampleImage();
-        buildInstantPreviewMesh();
-        showToast('Sample image loaded.', 'info');
-      });
-
-      // BG Removal Toggle & Sliders
-      $('toggle-bg-remove').addEventListener('click', () => {
-        state.bgRemove = !state.bgRemove;
-        const btn = $('toggle-bg-remove');
-        const knob = $('toggle-bg-knob');
-        btn.setAttribute('aria-checked', String(state.bgRemove));
-        btn.className = `relative inline-flex h-5 w-9 items-center rounded-full transition ${state.bgRemove ? 'bg-indigo-600' : 'bg-slate-700'}`;
-        knob.className = `inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${state.bgRemove ? 'translate-x-4' : 'translate-x-1'}`;
-        $('bg-controls').classList.toggle('opacity-40', !state.bgRemove);
-        processBackgroundRemoval();
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      $('btn-view-cutout').addEventListener('click', () => {
-        state.previewView = 'cutout';
-        $('btn-view-cutout').className = 'text-[10px] font-medium px-2 py-0.5 rounded bg-indigo-600 text-white';
-        $('btn-view-original').className = 'text-[10px] font-medium px-2 py-0.5 rounded bg-surface-900/80 text-slate-300 hover:text-white';
-        renderPreviewCanvas();
-      });
-
-      $('btn-view-original').addEventListener('click', () => {
-        state.previewView = 'original';
-        $('btn-view-original').className = 'text-[10px] font-medium px-2 py-0.5 rounded bg-indigo-600 text-white';
-        $('btn-view-cutout').className = 'text-[10px] font-medium px-2 py-0.5 rounded bg-surface-900/80 text-slate-300 hover:text-white';
-        renderPreviewCanvas();
-      });
-
-      $('slider-tolerance').addEventListener('input', (e) => {
-        state.tolerance = Number(e.target.value);
-        $('val-tolerance').textContent = state.tolerance;
-        processBackgroundRemoval();
-      });
-      $('slider-tolerance').addEventListener('change', () => {
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      $('slider-feather').addEventListener('input', (e) => {
-        state.feather = Number(e.target.value);
-        $('val-feather').textContent = state.feather;
-        processBackgroundRemoval();
-      });
-      $('slider-feather').addEventListener('change', () => {
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      // Engine Tabs
-      function setEngine(eng) {
-        state.engine = eng;
-        const isPrev = eng === 'preview';
-        $('btn-engine-preview').className = `text-xs font-medium py-1.5 rounded-md transition ${isPrev ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
-        $('btn-engine-cloud').className = `text-xs font-medium py-1.5 rounded-md transition ${!isPrev ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
-        $('panel-preview-opts').classList.toggle('hidden', !isPrev);
-        $('panel-preview-opts').classList.toggle('flex', isPrev);
-        $('panel-cloud-opts').classList.toggle('hidden', isPrev);
-        $('panel-cloud-opts').classList.toggle('flex', !isPrev);
-        $('btn-generate-text').textContent = isPrev ? 'Rebuild 3D Preview' : (state.provider === 'free_trellis' ? 'Generate Free 360° AI 3D' : `Generate 360° via ${state.provider.toUpperCase()}`);
-
-        const badge = $('mode-badge');
-        badge.innerHTML = isPrev
-          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Instant 3D Preview'
-          : `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Cloud AI (${state.provider.toUpperCase()})`;
-      }
-
-      $('btn-engine-preview').addEventListener('click', () => setEngine('preview'));
-      $('btn-engine-cloud').addEventListener('click', () => setEngine('cloud'));
-
-      $('select-provider').addEventListener('change', (e) => {
-        state.provider = e.target.value;
-        setEngine(state.engine);
+        state.provider = $('input-api-provider').value;
+        state.apiKey = $('input-api-key').value.trim();
+        state.proxyUrl = proxyUrl;
+        $('select-provider').value = state.provider;
+        try { localStorage.setItem('morph3d_api_cfg', JSON.stringify({ provider: state.provider, apiKey: state.apiKey, proxyUrl: state.proxyUrl })); } catch (e) {}
         syncApiStatusUI();
-        if (state.proxyUrl === '/api/3d') {
-          fetch('/api/health').then((r) => r.ok ? r.json() : null).then((h) => {
-            if (h && h.providers) { state.serverProviders = h.providers; syncApiStatusUI(); }
-          }).catch(() => {});
-        }
+        closeApiModal();
+        showToast('Settings saved.', 'success');
+      });
+      $('btn-clear-api').addEventListener('click', () => {
+        state.apiKey = ''; state.proxyUrl = '';
+        $('input-api-key').value = ''; $('input-proxy-url').value = '';
+        try { localStorage.removeItem('morph3d_api_cfg'); } catch (e) {}
+        syncApiStatusUI();
+        showToast('Settings reset.', 'info');
       });
 
-      $('slider-depth').addEventListener('input', (e) => {
-        state.depth = Number(e.target.value);
-        $('val-depth').textContent = state.depth.toFixed(2);
-      });
-      $('slider-depth').addEventListener('change', () => {
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      $('slider-res').addEventListener('input', (e) => {
-        state.resolution = Number(e.target.value);
-        $('val-res').textContent = `${state.resolution} × ${state.resolution}`;
-      });
-      $('slider-res').addEventListener('change', () => {
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      $('chk-doublesided').addEventListener('change', (e) => {
-        state.doubleSided = e.target.checked;
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      $('chk-invert-depth').addEventListener('change', (e) => {
-        state.invertDepth = e.target.checked;
-        if (state.engine === 'preview') buildInstantPreviewMesh();
-      });
-
-      $('chk-pbr').addEventListener('change', (e) => {
-        state.pbr = e.target.checked;
-      });
-
-      // Generate Button
-      $('btn-generate').addEventListener('click', () => {
-        if (state.isGenerating) return;
-        if (state.engine === 'preview') {
-          buildInstantPreviewMesh();
-          showToast('3D preview mesh rebuilt!', 'success');
-        } else {
-          generateViaCloudAPI();
-        }
-      });
-
-      // Export Buttons
+      $('btn-generate').addEventListener('click', () => { if (!state.isGenerating) generate3DModel(); });
+      $('btn-cancel-gen').addEventListener('click', () => { if (state.abortController) state.abortController.abort(); });
       $('btn-export-glb').addEventListener('click', exportGLB);
       $('btn-export-obj').addEventListener('click', exportOBJ);
       $('btn-export-stl').addEventListener('click', exportSTL);
       $('btn-export-video').addEventListener('click', recordTurntableVideo);
-      $('btn-cancel-gen').addEventListener('click', () => {
-        if (state.abortController) state.abortController.abort();
-      });
 
-      // Viewport Controls
       document.querySelectorAll('.render-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.renderMode = btn.dataset.render;
@@ -2056,23 +1164,14 @@
         });
       });
 
-      $('select-lighting').addEventListener('change', (e) => {
-        state.lighting = e.target.value;
-        applyLightingPreset();
-      });
-
-      $('slider-light-angle').addEventListener('input', (e) => {
-        state.lightAngle = Number(e.target.value);
-        applyLightingPreset();
-      });
-
+      $('select-lighting').addEventListener('change', (e) => { state.lighting = e.target.value; applyLightingPreset(); });
+      $('slider-light-angle').addEventListener('input', (e) => { state.lightAngle = Number(e.target.value); applyLightingPreset(); });
       $('btn-autorotate').addEventListener('click', () => {
         state.autoRotate = !state.autoRotate;
         $('btn-autorotate').className = state.autoRotate
           ? 'inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 transition'
           : 'inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-300 transition';
       });
-
       $('btn-grid').addEventListener('click', () => {
         state.showGrid = !state.showGrid;
         gridHelper.visible = state.showGrid;
@@ -2080,57 +1179,14 @@
           ? 'inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 transition'
           : 'inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-300 transition';
       });
-
       $('btn-reset-cam').addEventListener('click', resetCamera);
 
-      // API Modal
-      $('btn-api-modal').addEventListener('click', openApiModal);
-      $('btn-close-modal').addEventListener('click', closeApiModal);
-      $('api-modal').addEventListener('click', (e) => {
-        if (e.target === $('api-modal')) closeApiModal();
-      });
-
-      $('btn-save-api').addEventListener('click', () => {
-        const provider = $('input-api-provider').value;
-        const apiKey = $('input-api-key').value.trim();
-        const proxyUrl = $('input-proxy-url').value.trim();
-
-        if (proxyUrl && !proxyUrl.startsWith('https://') && !proxyUrl.startsWith('/')) {
-          showToast('Proxy URL must be a valid https:// URL.', 'error');
-          return;
-        }
-
-        state.provider = provider;
-        state.apiKey = apiKey;
-        state.proxyUrl = proxyUrl;
-        $('select-provider').value = provider;
-
-        try {
-          localStorage.setItem('morph3d_api_cfg', JSON.stringify({ provider, apiKey, proxyUrl }));
-        } catch (e) {}
-
-        syncApiStatusUI();
-        setEngine(state.engine);
-        closeApiModal();
-        showToast('Cloud API settings saved.', 'success');
-      });
-
-      $('btn-clear-api').addEventListener('click', () => {
-        state.apiKey = '';
-        state.proxyUrl = '';
-        $('input-api-key').value = '';
-        $('input-proxy-url').value = '';
-        try { localStorage.removeItem('morph3d_api_cfg'); } catch (e) {}
-        syncApiStatusUI();
-        showToast('API settings cleared.', 'info');
-      });
-
-      // ==========================================
-      // 11. ANIMATION LOOP & INIT
-      // ==========================================
       function animate() {
         requestAnimationFrame(animate);
-        if (state.autoRotate && !orbit.dragging) {
+        if (placeholderMesh.visible) {
+          placeholderMesh.rotation.y += 0.006;
+          placeholderMesh.rotation.x += 0.003;
+        } else if (state.autoRotate && !orbit.dragging) {
           orbit.theta += 0.0055;
           updateCameraFromOrbit();
         }
@@ -2140,12 +1196,11 @@
       window.addEventListener('load', () => {
         if (window.lucide) lucide.createIcons();
         $('select-provider').value = state.provider;
+        applyPolyPreset('medium');
         syncApiStatusUI();
         applyLightingPreset();
         resizeViewport();
         resetCamera();
-        createSampleImage();
-        buildInstantPreviewMesh();
         animate();
       });
     })();
