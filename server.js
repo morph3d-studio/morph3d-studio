@@ -94,69 +94,208 @@ function dataUriToBuffer(dataUri) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ==================================================
-// PROVIDERS
+// GRADIO QUEUE SESSION HELPER (Fixes TRELLIS Error: null!)
 // ==================================================
-async function runFreeTrellis(imageDataUri, onProgress) {
-  const base = 'https://microsoft-trellis-2.hf.space';
-  const authHeaders = process.env.HF_TOKEN ? { Authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+async function runGradioQueueStep(base, fnIndex, data, sessionHash, authHeaders, onStatus) {
+  const joinRes = await fetchWithTimeout(`${base}/gradio_api/queue/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify({ data, fn_index: fnIndex, session_hash: sessionHash }),
+  }, 30000);
+  if (!joinRes.ok) {
+    throw new Error(`Gradio queue join failed (${joinRes.status})`);
+  }
+  const { event_id: eventId } = await joinRes.json();
 
-  onProgress(15, 'Uploading image to Free TRELLIS.2 AI...');
+  const streamRes = await fetchWithTimeout(
+    `${base}/gradio_api/queue/data?session_hash=${encodeURIComponent(sessionHash)}`,
+    { headers: authHeaders },
+    180000
+  );
+  if (!streamRes.ok) {
+    throw new Error(`Gradio queue stream failed (${streamRes.status})`);
+  }
+
+  const reader = streamRes.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+
+    let idx;
+    while ((idx = buf.indexOf('\n')) !== -1) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line.startsWith('data:')) continue;
+      let msg;
+      try { msg = JSON.parse(line.slice(5).trim()); } catch (_) { continue; }
+      if (eventId && msg.event_id && msg.event_id !== eventId) continue;
+
+      if (msg.msg === 'estimation' && onStatus) {
+        onStatus(35, `In Free GPU queue (pos ${msg.rank ?? 0})...`);
+      } else if (msg.msg === 'process_starts' && onStatus) {
+        onStatus(55, 'Generating 360° 3D mesh on Free GPU...');
+      } else if (msg.msg === 'progress' && onStatus && Array.isArray(msg.progress_data) && msg.progress_data[0]) {
+        const pd = msg.progress_data[0];
+        if (pd.index != null && pd.length) {
+          const pct = Math.min(92, 55 + Math.round((pd.index / pd.length) * 35));
+          onStatus(pct, pd.desc || 'Building 3D geometry & texture...');
+        }
+      } else if (msg.msg === 'process_completed') {
+        try { reader.cancel(); } catch (_) {}
+        if (msg.success === false) {
+          const rawErr = msg.output?.error || msg.title || '';
+          const cleanErr = rawErr && rawErr !== 'null'
+            ? String(rawErr)
+            : 'Free Hugging Face ZeroGPU quota busy — wait a minute or add a free HF_TOKEN in Render Environment.';
+          throw new Error(cleanErr);
+        }
+        return msg.output?.data || [];
+      }
+    }
+  }
+  throw new Error('Free GPU stream ended before returning a 3D model.');
+}
+
+async function getSpaceFnIds(base, apiNames, authHeaders) {
+  const res = await fetchWithTimeout(`${base}/config`, { headers: authHeaders }, 20000);
+  if (!res.ok) throw new Error(`Could not load Space config (${res.status})`);
+  const cfg = await res.json();
+  const ids = {};
+  for (const dep of cfg.dependencies || []) {
+    if (apiNames.includes(dep.api_name)) {
+      ids[dep.api_name] = dep.id;
+    }
+  }
+  return ids;
+}
+
+async function uploadToGradio(base, imageDataUri, authHeaders) {
   const { buffer, mime } = dataUriToBuffer(imageDataUri);
   const fd = new FormData();
   fd.append('files', new Blob([buffer], { type: mime }), 'input.png');
-
   const upRes = await fetchWithTimeout(`${base}/gradio_api/upload`, {
     method: 'POST', headers: authHeaders, body: fd,
   }, 30000);
-  if (!upRes.ok) throw new Error(`TRELLIS.2 upload failed (${upRes.status})`);
+  if (!upRes.ok) throw new Error(`Upload failed (${upRes.status})`);
   const upJson = await upRes.json();
   const uploadedPath = Array.isArray(upJson) ? upJson[0] : upJson.path;
-  if (!uploadedPath) throw new Error('TRELLIS.2 did not return an uploaded file path.');
+  if (!uploadedPath) throw new Error('Space did not return an uploaded file path.');
+  return { path: uploadedPath, meta: { _type: 'gradio.FileData' }, orig_name: 'input.png' };
+}
 
-  onProgress(32, 'Queued on Free ZeroGPU (30-90s)...');
-  const callRes = await fetchWithTimeout(`${base}/gradio_api/call/generate_glb`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders },
-    body: JSON.stringify({
-      data: [
-        { path: uploadedPath, meta: { _type: 'gradio.FileData' }, orig_name: 'input.png' },
-        0, '1024', 7.5, 0.7, 12, 5.0,
-        7.5, 0.5, 12, 3.0,
-        1.0, 0.0, 12, 3.0,
-        300000, 2048,
-      ],
-    }),
-  }, 30000);
-  if (!callRes.ok) throw new Error(`TRELLIS.2 queue error (${callRes.status})`);
-  const { event_id: eventId } = await callRes.json();
-  if (!eventId) throw new Error('TRELLIS.2 did not return an event_id.');
-
-  onProgress(55, 'Generating 360° 3D mesh on Free GPU...');
-  const streamRes = await fetchWithTimeout(`${base}/gradio_api/call/generate_glb/${eventId}`, {
-    headers: authHeaders,
-  }, 180000);
-  if (!streamRes.ok) throw new Error(`TRELLIS.2 stream error (${streamRes.status})`);
-  const sseText = await streamRes.text();
-
-  let completeData = null;
-  let errMsg = null;
-  for (const blk of sseText.split('\n\n')) {
-    if (blk.includes('event: error')) {
-      const m = blk.match(/data:\s*(.*)/);
-      errMsg = m ? m[1] : 'Free ZeroGPU quota busy. Try again shortly or set HF_TOKEN.';
-    }
-    if (blk.includes('event: complete')) {
-      const m = blk.match(/data:\s*(.*)/);
-      if (m) { try { completeData = JSON.parse(m[1]); } catch (_) {} }
+function extractGlbUrl(base, dataArr) {
+  for (const item of dataArr || []) {
+    if (!item) continue;
+    const candidate = typeof item === 'string' ? item : (item.url || item.path || item.value?.url || item.value?.path);
+    if (typeof candidate === 'string' && candidate.toLowerCase().includes('.glb')) {
+      return candidate.startsWith('http') ? candidate : `${base}/gradio_api/file=${candidate}`;
     }
   }
-  if (errMsg && !completeData) throw new Error(errMsg);
-  const out = Array.isArray(completeData) ? completeData[0] : null;
-  const glbUrl = out?.url || (out?.path ? `${base}/gradio_api/file=${out.path}` : null);
-  if (!glbUrl) throw new Error('TRELLIS.2 completed without returning a GLB URL.');
+  return null;
+}
+
+// ==================================================
+// PROVIDER 1: FREE Microsoft TRELLIS.2 (+ Auto Backup to trellis-community/TRELLIS)
+// ==================================================
+async function runTrellis2(imageDataUri, onProgress) {
+  const base = 'https://microsoft-trellis-2.hf.space';
+  const authHeaders = process.env.HF_TOKEN ? { Authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+  const sessionHash = crypto.randomBytes(6).toString('hex');
+
+  onProgress(14, 'Starting Free TRELLIS.2 session...');
+  const ids = await getSpaceFnIds(base, ['start_session', 'preprocess_image', 'generate_glb'], authHeaders);
+  if (ids.start_session == null || ids.generate_glb == null) {
+    throw new Error('TRELLIS.2 endpoints changed.');
+  }
+
+  await runGradioQueueStep(base, ids.start_session, [], sessionHash, authHeaders);
+
+  onProgress(22, 'Uploading image to TRELLIS.2...');
+  let inputFileData = await uploadToGradio(base, imageDataUri, authHeaders);
+
+  // Run TRELLIS.2 built-in AI preprocess_image for clean centering & subject isolation
+  if (ids.preprocess_image != null) {
+    try {
+      onProgress(28, 'AI preprocessing & centering subject...');
+      const preOut = await runGradioQueueStep(base, ids.preprocess_image, [inputFileData], sessionHash, authHeaders);
+      if (Array.isArray(preOut) && preOut[0] && (preOut[0].path || preOut[0].url)) {
+        inputFileData = preOut[0];
+      }
+    } catch (preErr) {
+      console.warn('[TRELLIS.2 preprocess_image skipped]:', preErr.message);
+    }
+  }
+
+  const outData = await runGradioQueueStep(
+    base,
+    ids.generate_glb,
+    [
+      inputFileData,
+      0, '1024', 7.5, 0.7, 12, 5.0,
+      7.5, 0.5, 12, 3.0,
+      1.0, 0.0, 12, 3.0,
+      300000, 2048,
+    ],
+    sessionHash,
+    authHeaders,
+    onProgress
+  );
+
+  const glbUrl = extractGlbUrl(base, outData);
+  if (!glbUrl) throw new Error('TRELLIS.2 finished without returning a .GLB file.');
   return glbUrl;
 }
 
+async function runTrellisCommunityBackup(imageDataUri, onProgress) {
+  const base = 'https://trellis-community-trellis.hf.space';
+  const authHeaders = process.env.HF_TOKEN ? { Authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+  const sessionHash = crypto.randomBytes(6).toString('hex');
+
+  onProgress(20, 'Switching to backup Free TRELLIS GPU...');
+  const ids = await getSpaceFnIds(base, ['start_session', 'generate_and_extract_glb'], authHeaders);
+  if (ids.start_session == null || ids.generate_and_extract_glb == null) {
+    throw new Error('Backup TRELLIS Space unavailable.');
+  }
+
+  await runGradioQueueStep(base, ids.start_session, [], sessionHash, authHeaders);
+  const fileData = await uploadToGradio(base, imageDataUri, authHeaders);
+
+  const outData = await runGradioQueueStep(
+    base,
+    ids.generate_and_extract_glb,
+    [fileData, [], null, 0, 7.5, 12, 3.0, 12, 'stochastic', 0.95, 1024],
+    sessionHash,
+    authHeaders,
+    onProgress
+  );
+
+  const glbUrl = extractGlbUrl(base, outData);
+  if (!glbUrl) throw new Error('Backup TRELLIS finished without returning a .GLB file.');
+  return glbUrl;
+}
+
+async function runFreeTrellis(imageDataUri, onProgress) {
+  try {
+    return await runTrellis2(imageDataUri, onProgress);
+  } catch (primaryErr) {
+    console.warn('[TRELLIS.2 primary failed, trying backup]:', primaryErr.message);
+    try {
+      return await runTrellisCommunityBackup(imageDataUri, onProgress);
+    } catch (backupErr) {
+      throw new Error(
+        `Free GPU busy (${primaryErr.message}). Tip: Add a free HF_TOKEN in Render Environment for priority ZeroGPU access.`
+      );
+    }
+  }
+}
+
+// ==================================================
+// PAID PROVIDERS (Meshy v2 / Tripo3D v3 / fal.ai)
+// ==================================================
 async function runMeshy(imageDataUri, enablePbr, onProgress) {
   const key = process.env.MESHY_API_KEY;
   if (!key) throw new Error('MESHY_API_KEY is not set on the server (.env).');
@@ -263,7 +402,7 @@ async function runFal(imageDataUri, enablePbr, onProgress) {
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    version: '2.1.0',
+    version: '2.3.0',
     providers: {
       free_trellis: true,
       hf_token_configured: Boolean(process.env.HF_TOKEN),
@@ -332,7 +471,6 @@ app.get('/api/3d/status/:jobId', (req, res) => {
   });
 });
 
-// Zero-SSRF Model Streamer (streams ONLY server-verified URLs tied to a real jobId)
 app.get('/api/3d/model/:jobId', async (req, res) => {
   try {
     const job = jobs.get(req.params.jobId);
@@ -370,5 +508,5 @@ app.get('/api/3d/model/:jobId', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Morph3D Studio v2.1 Final running on http://localhost:${PORT}`);
+  console.log(`Morph3D Studio v2.3 running on http://localhost:${PORT}`);
 });
