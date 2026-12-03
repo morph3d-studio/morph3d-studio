@@ -110,7 +110,7 @@ async function runGradioQueueStep(base, fnIndex, data, sessionHash, authHeaders,
   const streamRes = await fetchWithTimeout(
     `${base}/gradio_api/queue/data?session_hash=${encodeURIComponent(sessionHash)}`,
     { headers: authHeaders },
-    180000
+    300000
   );
   if (!streamRes.ok) {
     throw new Error(`Gradio queue stream failed (${streamRes.status})`);
@@ -175,8 +175,10 @@ async function getSpaceFnIds(base, apiNames, authHeaders) {
 
 async function uploadToGradio(base, imageDataUri, authHeaders) {
   const { buffer, mime } = dataUriToBuffer(imageDataUri);
+  const ext = mime === 'image/jpeg' ? 'jpg' : (mime === 'image/webp' ? 'webp' : 'png');
+  const fname = `input.${ext}`;
   const fd = new FormData();
-  fd.append('files', new Blob([buffer], { type: mime }), 'input.png');
+  fd.append('files', new Blob([buffer], { type: mime }), fname);
   const upRes = await fetchWithTimeout(`${base}/gradio_api/upload`, {
     method: 'POST', headers: authHeaders, body: fd,
   }, 30000);
@@ -184,7 +186,7 @@ async function uploadToGradio(base, imageDataUri, authHeaders) {
   const upJson = await upRes.json();
   const uploadedPath = Array.isArray(upJson) ? upJson[0] : upJson.path;
   if (!uploadedPath) throw new Error('Space did not return an uploaded file path.');
-  return { path: uploadedPath, meta: { _type: 'gradio.FileData' }, orig_name: 'input.png' };
+  return { path: uploadedPath, meta: { _type: 'gradio.FileData' }, orig_name: fname };
 }
 
 function extractGlbUrl(base, dataArr) {
@@ -223,8 +225,13 @@ async function runTrellis2(imageDataUri, opts, onProgress) {
     try {
       onProgress(28, 'AI preprocessing & centering subject...');
       const preOut = await runGradioQueueStep(base, ids.preprocess_image, [inputFileData], sessionHash, authHeaders);
-      if (Array.isArray(preOut) && preOut[0] && (preOut[0].path || preOut[0].url)) {
-        inputFileData = preOut[0];
+      if (Array.isArray(preOut) && preOut[0] && preOut[0].path) {
+        inputFileData = {
+          path: preOut[0].path,
+          url: preOut[0].url,
+          orig_name: preOut[0].orig_name || 'preprocessed.png',
+          meta: { _type: 'gradio.FileData' },
+        };
       }
     } catch (preErr) {
       console.warn('[TRELLIS.2 preprocess_image skipped]:', preErr.message);
@@ -281,20 +288,11 @@ async function runTrellisCommunityBackup(imageDataUri, opts, onProgress) {
 }
 
 async function runFreeTrellis(imageDataUri, opts, onProgress) {
-  try {
-    const glbUrl = await runTrellis2(imageDataUri, opts, onProgress);
-    return { glbUrl, engineUsed: `TRELLIS.2 (${Math.round(opts.polycount / 1000)}K · ${opts.textureSize}px)` };
-  } catch (primaryErr) {
-    console.warn('[TRELLIS.2 primary failed, trying backup]:', primaryErr.message);
-    try {
-      const glbUrl = await runTrellisCommunityBackup(imageDataUri, opts, onProgress);
-      return { glbUrl, engineUsed: 'TRELLIS v1 Backup (Add HF_TOKEN for TRELLIS.2 HQ)' };
-    } catch (backupErr) {
-      throw new Error(
-        `Free GPU busy (${primaryErr.message}). Tip: Add a free HF_TOKEN in Render Environment for priority ZeroGPU access.`
-      );
-    }
-  }
+  const glbUrl = await runTrellis2(imageDataUri, opts, onProgress);
+  return {
+    glbUrl,
+    engineUsed: `TRELLIS.2 HQ (${Math.round(opts.polycount / 1000)}K · ${opts.resolution} · ${opts.textureSize}px)`,
+  };
 }
 
 // ==================================================
@@ -406,7 +404,7 @@ async function runFal(imageDataUri, enablePbr, userKey, onProgress) {
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    version: '2.5.0',
+    version: '2.6.0',
     providers: {
       free_trellis: true,
       hf_token_configured: Boolean(process.env.HF_TOKEN),
@@ -517,6 +515,7 @@ app.get('/api/3d/model/:jobId', async (req, res) => {
 
     // Low-RAM chunked streaming: verify first 12 bytes ('glTF') then stream directly
     const reader = upstream.body.getReader();
+    req.on('close', () => { try { reader.cancel(); } catch (_) {} });
     let headerBuf = Buffer.alloc(0);
     let headersSent = false;
     let totalBytes = 0;
@@ -554,10 +553,11 @@ app.get('/api/3d/model/:jobId', async (req, res) => {
     }
     res.end();
   } catch (err) {
+    if (res.headersSent) return res.end();
     res.status(500).json({ error: 'Failed to stream GLB model.' });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`Morph3D Studio v2.5 running on http://localhost:${PORT}`);
+  console.log(`Morph3D Studio v2.6 running on http://localhost:${PORT}`);
 });
