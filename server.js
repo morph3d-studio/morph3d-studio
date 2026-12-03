@@ -201,6 +201,66 @@ function extractGlbUrl(base, dataArr) {
 }
 
 // ==================================================
+// PROVIDER 1A: FREE-TIER TRELLIS.2 (120s ZeroGPU — works on FREE HF accounts!)
+// ==================================================
+async function runTrellis2Free120s(imageDataUri, opts, onProgress) {
+  const base = 'https://prithivmlmods-trellis-2-text-to-3d.hf.space';
+  const hfToken = (opts && opts.apiKey) || process.env.HF_TOKEN || '';
+  const authHeaders = hfToken ? { Authorization: `Bearer ${hfToken}` } : {};
+  const sessionHash = crypto.randomBytes(6).toString('hex');
+
+  onProgress(14, 'Starting Free-Tier TRELLIS.2 (120s GPU)...');
+  const ids = await getSpaceFnIds(base, ['start_session', 'preprocess_image', 'generate_3d'], authHeaders);
+  if (ids.start_session == null || ids.generate_3d == null) {
+    throw new Error('Free TRELLIS.2 mirror endpoints unavailable.');
+  }
+
+  await runGradioQueueStep(base, ids.start_session, [], sessionHash, authHeaders);
+
+  onProgress(22, 'Uploading image to TRELLIS.2...');
+  let inputFileData = await uploadToGradio(base, imageDataUri, authHeaders);
+
+  if (ids.preprocess_image != null) {
+    try {
+      onProgress(28, 'AI removing background & centering subject...');
+      const preOut = await runGradioQueueStep(base, ids.preprocess_image, [inputFileData], sessionHash, authHeaders);
+      if (Array.isArray(preOut) && preOut[0] && preOut[0].path) {
+        inputFileData = {
+          path: preOut[0].path,
+          url: preOut[0].url,
+          orig_name: preOut[0].orig_name || 'preprocessed.png',
+          meta: { _type: 'gradio.FileData' },
+        };
+      }
+    } catch (preErr) {
+      console.warn('[Free TRELLIS.2 preprocess skipped]:', preErr.message);
+    }
+  }
+
+  const outData = await runGradioQueueStep(
+    base,
+    ids.generate_3d,
+    [
+      inputFileData,
+      0,
+      opts.resolution,
+      opts.polycount,
+      opts.textureSize,
+      7.5, 0.7, 12, 5.0,
+      7.5, 0.5, 12, 3.0,
+      1.0, 0.0, 12, 3.0,
+    ],
+    sessionHash,
+    authHeaders,
+    onProgress
+  );
+
+  const glbUrl = extractGlbUrl(base, outData);
+  if (!glbUrl) throw new Error('Free TRELLIS.2 finished without returning a .GLB file.');
+  return glbUrl;
+}
+
+// ==================================================
 // PROVIDER 1: FREE Microsoft TRELLIS.2 (+ Auto Backup to trellis-community/TRELLIS)
 // ==================================================
 async function runTrellis2(imageDataUri, opts, onProgress) {
@@ -288,11 +348,20 @@ async function runTrellisCommunityBackup(imageDataUri, opts, onProgress) {
 }
 
 async function runFreeTrellis(imageDataUri, opts, onProgress) {
-  const glbUrl = await runTrellis2(imageDataUri, opts, onProgress);
-  return {
-    glbUrl,
-    engineUsed: `TRELLIS.2 HQ (${Math.round(opts.polycount / 1000)}K · ${opts.resolution} · ${opts.textureSize}px)`,
-  };
+  try {
+    const glbUrl = await runTrellis2Free120s(imageDataUri, opts, onProgress);
+    return {
+      glbUrl,
+      engineUsed: `TRELLIS.2 HQ (${Math.round(opts.polycount / 1000)}K · ${opts.resolution} · ${opts.textureSize}px)`,
+    };
+  } catch (freeErr) {
+    console.warn('[Free 120s TRELLIS.2 failed, trying official microsoft/TRELLIS.2]:', freeErr.message);
+    const glbUrl = await runTrellis2(imageDataUri, opts, onProgress);
+    return {
+      glbUrl,
+      engineUsed: `TRELLIS.2 Official (${Math.round(opts.polycount / 1000)}K · ${opts.resolution} · ${opts.textureSize}px)`,
+    };
+  }
 }
 
 // ==================================================
@@ -404,7 +473,7 @@ async function runFal(imageDataUri, enablePbr, userKey, onProgress) {
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    version: '2.6.0',
+    version: '2.7.0',
     providers: {
       free_trellis: true,
       hf_token_configured: Boolean(process.env.HF_TOKEN),
@@ -559,5 +628,5 @@ app.get('/api/3d/model/:jobId', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Morph3D Studio v2.6 running on http://localhost:${PORT}`);
+  console.log(`Morph3D Studio v2.7 running on http://localhost:${PORT}`);
 });
